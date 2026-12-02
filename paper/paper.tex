@@ -1,0 +1,1434 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1.0in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{placeins}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdfcreator={},
+  pdfproducer={}
+]{hyperref}
+
+\hypersetup{
+  pdftitle={Deterministic Circulant Decompositions, Multi-Summand Direct Sums, Rank-5 Graphic Matroids, and an Integral Plucker Identity for Rota's Basis Conjecture},
+  pdfauthor={Brian Daley}
+}
+
+\raggedbottom
+\newcommand{\us}{\_\allowbreak}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\numberwithin{equation}{section}
+
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\FF}{\mathbb{F}}
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\Gr}{\mathrm{Gr}}
+\newcommand{\Aut}{\mathrm{Aut}}
+\newcommand{\sgn}{\mathrm{sgn}}
+\newcommand{\rk}{\mathrm{rk}}
+\newcommand{\Irain}{I_{\mathrm{rainbow}}}
+\newcommand{\AT}{\mathrm{AT}}
+\newcommand{\Fin}[1]{\mathrm{Fin}(#1)}
+
+\title[Circulant Decompositions, Rank-5 Graphic Matroids, and Pl\"ucker Identities for RBC]{%
+  Deterministic Circulant Decompositions, Multi-Summand Direct Sums,
+  Rank-$5$ Graphic Matroids, and an Integral Pl\"ucker Identity
+  for Rota's Basis Conjecture}
+
+\author{Brian Daley}
+\address{Egra}
+\email{brian@egra.ai}
+\date{December 2026}
+
+\subjclass[2020]{Primary 05B35; Secondary 05B15, 05C05, 13A50, 14M15, 68V20}
+\keywords{Rota's basis conjecture, copaving matroids, sparse paving matroids,
+circulant decomposition, direct sums of matroids, graphic matroids,
+Grassmann--Pl\"ucker straightening, formal verification}
+
+\begin{document}
+
+\begin{abstract}
+We establish three complementary results toward Rota's Basis Conjecture (1989)
+across structural matroid theory, exact small-rank graphic matroids, and
+integral invariant theory, each verified to a clearly delineated standard.
+
+First, we introduce a deterministic \emph{Ghost-Hall} construction for
+rectangular $r$-regular circulant decompositions of loopless copaving matroids
+on $m \ge 2r$ disjoint $r$-sets ($r \ge 3$) with zero row relabeling.
+Combined with cyclic $(r-1)$-interval packing in the dense regime
+$r + 1 \le m \le 2r - 1$, parallel-class cycle-breaking for arbitrary rank-$2$
+matroids, and universal closure of circulant decompositions under rectangular
+direct sums, we prove Rota's Basis Conjecture for arbitrary finite
+multi-summand direct sums $M_1 \oplus \cdots \oplus M_k$ of disjoint-basis
+grids whose summands are any mixture of transversal, rank-$1$, rank-$2$, and
+loopless copaving matroids (in particular, all sparse paving matroids), as well
+as for $n$ distinct loopless copaving matroids at every $n \ge 3$ (formalizing
+also the Geelen--Humphries sharpness counterexample at $n = 2$). Every theorem
+in this structural part is formalized end-to-end in standalone Lean~4
+($15{,}775$ lines across three self-contained files, zero Mathlib, zero
+\texttt{sorry}, zero \texttt{native\_decide}, and standard core axioms only).
+
+Second, we prove Rota's Basis Conjecture for \emph{all} rank-$5$ graphic
+matroids (arbitrary finite multigraphs, connected or disconnected, with
+arbitrary parallel edges). This combines an audited exhaustive C++20 covering
+enumeration of $79{,}803{,}581{,}348$ symmetry-reduced $5$-multisets of
+spanning trees of $K_6$ (covering all $42{,}645{,}551{,}113$ $S_6$-orbits with
+repetitions, with a rigorous leaf-degree reduction backed by an exact
+$47{,}005{,}875$-case $K_5$ circulant proof), an exact ordered
+$16^5 = 1{,}048{,}576$-case $K_4$ circulant proof, a three-part primitive and
+completeness audit, and our Lean~4 multi-summand grid theorem coupled with a
+component-transport reduction for the remaining disconnected partitions of~$5$.
+
+Third, we overcome the classical odd-$n$ Alon--Tarsi obstruction $\AT(3) = 0$
+at $n = 3$ via a single exact integral Pl\"ucker identity
+$2 (\det B_0 \det B_1 \det B_2)^3 \in \Irain(\ZZ[\Gr(3, 9)])$, certified
+symbolically with zero randomness in $856{,}632$ integral Grassmann--Pl\"ucker
+straightening steps (remainder~$0$). This yields a uniform algebraic proof of
+Rota's Basis Conjecture at $n = 3$ over every field of characteristic
+different from~$2$. Moreover, our explicit representative of $2T$ lies in the
+$174$-generator primitive $S_3^3$-antisymmetrized pure-rainbow degree-$3$
+lattice (as an integer combination of $65$ distinct primitive orbit sums), and
+exact polynomial-coefficient rank computations on the normalized slice
+$B_0 = I_3$ prove that the constant~$2$ is sharp within this lattice.
+\end{abstract}
+
+\maketitle
+
+% ============================================================================
+\section{Introduction}\label{sec:intro}
+% ============================================================================
+
+Let $M$ be a matroid of rank $n \ge 1$ on a finite ground set $E$, and let
+$B_0, B_1, \dots, B_{n-1}$ be $n$ pairwise disjoint bases of $M$, so that
+$|B_0 \sqcup \cdots \sqcup B_{n-1}| = n^2$. \emph{Rota's Basis Conjecture}
+(posed by Gian-Carlo Rota in 1989; see~\cite{HuangRota1994}) asserts that
+the elements of $B_0, \dots, B_{n-1}$ can be arranged into an $n \times n$
+matrix whose $i$-th row is $B_i$ and whose $j$-th column is also a basis of
+$M$ for every $j \in \{0, \dots, n-1\}$. Equivalently, there exist bijections
+$p_i : \Fin{n} \to B_i$ ($0 \le i < n$) such that each transversal
+$C_j = \{p_0(j), p_1(j), \dots, p_{n-1}(j)\}$ ($0 \le j < n$) is a basis of~$M$.
+
+For any class of matroids closed under parallel extension (including general
+matroids, representable matroids over a fixed field, graphic matroids of
+multigraphs, and matroids of rank $1$ or~$2$), the version allowing arbitrary
+(possibly overlapping) multisets of $n$ bases reduces immediately to the
+disjoint-bases formulation by replacing repeated elements with parallel copies.
+In contrast, transversal matroids are \emph{not} closed under parallel
+extension (doubling each element of $U_{2,3}$ produces three nontrivial
+parallel classes in rank~$2$, whereas a rank-$2$ transversal presentation has
+only two slots, each able to contain at most one nontrivial parallel class),
+and paving and copaving matroids of rank $r \ge 3$ are likewise not closed
+under parallel extension (for example, repeating three copies of a single basis
+in $U_{3,4}$ creates a parallel class of size~$3$, yielding a $4$-subset of
+rank~$2 < 3$). We therefore state all structural results involving transversal,
+copaving, or sparse paving summands explicitly for pairwise disjoint bases,
+while our graphic and rank-$1$/$2$ theorems extend automatically to arbitrary
+multisets of bases.
+
+\subsection{Prior work}\label{subsec:prior}
+Despite sustained progress over more than three decades, Rota's Basis
+Conjecture remains open in general, even for vector spaces over $\QQ$ or $\CC$.
+Major milestones include:
+\begin{itemize}[leftmargin=1.6em]
+  \item \emph{Algebraic methods:} Alon and
+    Tarsi~\cite{AlonTarsi1992} conjectured that the number of even and odd
+    Latin squares of even order $n$ differ ($\AT(n) \neq 0$), and Huang and
+    Rota~\cite{HuangRota1994} proved that $\AT(n) \neq 0$ implies Rota's Basis
+    Conjecture for all $\CC$-representable matroids of rank~$n$ via a degree-$1$
+    bracket identity (see also Onn~\cite{Onn1997} for a colorful determinantal
+    formulation). Drisko~\cite{Drisko1997} proved $\AT(p+1) \neq 0$ for
+    odd primes~$p$, and Glynn~\cite{Glynn2010} proved $\AT(p-1) \neq 0$ and
+    Rota's conjecture in characteristic~$p$ at rank~$p-1$. Because transposing
+    two columns of an odd-order Latin square reverses its sign, $\AT(n) = 0$
+    identically for every odd $n > 1$ (see also Wild~\cite[\S3]{Wild1994},
+    crediting Chan for odd-rank cancellation in the bracket formula), blocking
+    the degree-$1$ Huang--Rota mechanism at all odd ranks $n > 1$. For arbitrary
+    ranks (explicitly including odd ranks), Chow~\cite[Theorems~2--3]{Chow1995}
+    proved Rota's Basis Conjecture for rank-$3$ vector spaces and gave a
+    determinant-ideal power criterion over~$\CC$, and Aharoni and
+    Loebl~\cite{AharoniLoebl2015} developed further algebraic and topological
+    approaches to odd ranks.
+  \item \emph{Structural and graphic classes:} Wild~\cite{Wild1994} proved
+    Rota's Basis Conjecture for all strongly base-orderable matroids (and more
+    generally for matroids admitting a suitable strongly base-orderable weak
+    image~\cite[Corollary~9]{Wild1994}, covering transversal and
+    series--parallel graphic matroids, though strong base orderability itself
+    excludes $M(K_4)$ and hence all graphic matroids with a $K_4$ minor).
+    Geelen and Humphries~\cite[Theorem~1.1]{GeelenHumphries2006} proved the
+    stronger multi-matroid version for $n$ paving matroids (where each $B_i$ is
+    a basis of $M_i$, and exhibited a two-matroid counterexample at $n = 2$).
+    Note that matroid duality does \emph{not} transfer Rota's conjecture from
+    paving to copaving matroids: the dual of a rank-$n$ matroid on $n^2$
+    elements has rank $n(n-1) \neq n$ for $n \neq 2$, and for $n \ge 3$ the
+    dual basis complements are not pairwise disjoint (whereas at $n = 2$
+    complementing simply swaps the two rows). For graphic matroids, Maezawa and
+    Yazawa~\cite{MaezawaYazawa2022} established the special case in which
+    every input spanning tree is a spanning star.
+  \item \emph{Small ranks:} Chan~\cite{Chan1995} proved the conjecture for all
+    matroids of rank~$3$ (and Chow~\cite[Theorem~2]{Chow1995} gave a proof for
+    rank-$3$ vector spaces; in particular, representable rank-$3$ matroids are
+    already known over every field, including characteristic~$2$).
+    Theorem~\ref{thm:main-plucker} below thus contributes an explicit integral
+    Pl\"ucker identity in $\ZZ[\Gr(3,9)]$---with explicit coefficient~$2$ and
+    exponent~$3$---together with its sharpness within the specified primitive
+    lattice~$\Lambda$, rather than a new rank-$3$ matroid case. Cheung~\cite{Cheung2012}
+    gave a computer-assisted proof for all matroids of rank~$4$, later
+    independently verified with DRAT certificates using SAT modulo symmetries
+    by Kirchweger, Scheucher, and Szeider~\cite{KirchwegerScheucherSzeider2022},
+    who also reported solver unsatisfiability (without a generated or checked
+    DRAT proof~\cite[\S5.1]{KirchwegerScheucherSzeider2022}) for rank-$5$
+    matroids of girth at least~$4$ in the disjoint-grid formulation. Rank~$5$
+    in full generality---and in particular connected graphic matroids ($K_6$,
+    which has girth~$3$)---remained open.
+  \item \emph{Asymptotic packing and covering:} Following the $\Omega(n/\log n)$
+    bound of Dong and Geelen~\cite{DongGeelen2019}, Buci\'c, Kwan, Pokrovskiy,
+    and Sudakov~\cite{BucicKwanPokrovskiySudakov2020} proved that every
+    rank-$n$ matroid admits $(\frac{1}{2} - o(1))n$ disjoint transversal bases.
+    Pokrovskiy~\cite{Pokrovskiy2020} established an asymptotic version, and
+    Montgomery and Sauermann~\cite{MontgomerySauermann2025} recently proved
+    asymptotically tight packing of $(1 - o(1))n$ disjoint transversal bases
+    and covering by $(1 + o(1))n$ transversal bases.
+\end{itemize}
+
+\subsection{Main results and verification architecture}\label{subsec:main-results}
+This paper establishes three main theorems, backed by a transparent three-tier
+verification architecture distinguishing end-to-end formal machine proofs in
+Lean~4 from audited exhaustive C++20 computation and exact symbolic algebra
+over~$\ZZ$.
+
+\begin{theorem}[Copaving, Circulant Decompositions, and Multi-Summand Direct Sums; Lean~4 verified]\label{thm:main-structural}
+Let $M$ be a matroid on a finite disjoint-row ground set.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item \emph{Multi-matroid copaving Rota ($n \ge 3$) and sharpness ($n = 2$):}
+    For every $n \ge 3$ and any $n$ loopless copaving matroids
+    $M_0, \dots, M_{n-1}$ of rank~$n$ on $\Fin{n} \times \Fin{n}$ (without even
+    assuming the rows are bases), there exist row bijections
+    $p_i : \Fin{n} \to \Fin{n}$ such that column~$j$ is a basis of~$M_j$ for
+    every~$j$. For a single copaving matroid $M$ whose $n$ rows are bases,
+    Rota's Basis Conjecture holds for every $n \ge 1$. For $n$ distinct
+    loopless copaving matroids, $n \ge 3$ is sharp: up to relabeling, the
+    two-matroid rank-$2$ counterexample of
+    Geelen--Humphries~\cite{GeelenHumphries2006} gives two loopless copaving
+    rank-$2$ matroids $M_0, M_1$ on $\Fin{2} \times \Fin{2}$ whose rows are
+    bases of both, admitting no simultaneous transversal decomposition.
+  \item \emph{All-$m$ copaving circulant decomposition (zero row relabeling):}
+    For every $r \ge 3$ and every $m \ge r + 1$, every loopless copaving
+    matroid $C$ of rank~$r$ on $\Fin{m} \times \Fin{r}$ admits an $r$-regular
+    circulant decomposition (Definition~\ref{def:circulant}) with zero row
+    relabeling.
+  \item \emph{Arbitrary rank-$1$ and rank-$2$ circulant decompositions:}
+    Every rank-$1$ matroid on $\Fin{m} \times \Fin{1}$ ($m \ge 1$) and every
+    rank-$2$ matroid on $\Fin{m} \times \Fin{2}$ ($m \ge 2$) whose $m$ rows
+    are bases admits an $r$-regular circulant decomposition with zero row
+    relabeling.
+  \item \emph{Universal direct-sum closure and multi-summand theorem:}
+    Existence of an $r$-regular circulant decomposition is closed under
+    rectangular direct sums $M_1 \oplus_m M_2$ for all $m \ge r_1 + r_2$ with
+    zero row relabeling. Consequently:
+    \begin{itemize}[leftmargin=1.4em]
+      \item Rota's Basis Conjecture holds for every disjoint-basis direct sum
+        $C_1 \oplus C_2$ of two copaving matroids of arbitrary unequal ranks
+        $r_1, r_2 \ge 1$.
+      \item More generally, Rota's Basis Conjecture holds for every finite
+        multi-summand direct sum $M = M_1 \oplus \cdots \oplus M_k$
+        ($k \ge 1$, total rank $n = \sum_{s=1}^k r_s$) on disjoint-basis rows
+        in which each summand $M_s$ is either transversal ($r_s \ge 1$), of
+        rank~$1$, of rank~$2$, or loopless copaving ($r_s \ge 3$, $r_s + 1 \le n$;
+        the single-summand $k = 1$ copaving case is already covered by~\textup{(a)}).
+    \end{itemize}
+\end{enumerate}
+\end{theorem}
+
+\begin{corollary}[Arbitrary direct sums of sparse paving matroids]\label{cor:sparse-paving}
+Since every sparse paving matroid is both paving and copaving,
+Theorem~\ref{thm:main-structural} proves Rota's Basis Conjecture for all
+disjoint-basis grids of arbitrary finite direct sums $M_1 \oplus \cdots \oplus M_k$
+of transversal, rank-$1$, rank-$2$, copaving, and sparse paving matroids.
+\end{corollary}
+
+\begin{example}[A concrete non-vacuous rank-$7$ multi-summand instance]\label{ex:vamos-k4}
+To verify that Corollary~\ref{cor:sparse-paving} is genuinely non-vacuous
+(requiring $n \cdot r_s$ elements in each rank-$r_s$ summand to support $n$
+pairwise disjoint bases), let $n = 7$, $r_1 = 4$, and $r_2 = 3$.
+On $\Fin{7} \times \Fin{4}$ ($28$ elements), pick an $8$-element subset $S_1$
+meeting four distinct rows in two elements each, and define $\widetilde{V}_8$
+from the uniform matroid $U_{4, 28}$ by declaring the five circuit-hyperplanes
+of the V\'amos matroid $V_8$ on $S_1$ to be non-bases. Because any two of
+these five $4$-sets intersect in at most $2 = 4 - 2$ elements,
+$\widetilde{V}_8$ is a sparse paving matroid of rank~$4$ on $28$ elements
+containing $V_8$ as a restriction (hence non-representable over every field),
+and every row is a basis since every circuit-hyperplane meets at least two
+rows. Similarly, on $\Fin{7} \times \Fin{3}$ ($21$ elements), pick a
+$6$-element subset $S_2$ meeting three distinct rows in two elements each, and
+define $\widetilde{M(K_4)}$ from $U_{3, 21}$ by declaring the four $3$-element
+circuit-hyperplanes of $M(K_4)$ on $S_2$ to be non-bases; then
+$\widetilde{M(K_4)}$ is sparse paving of rank~$3$ on $21$ elements with all $7$
+rows bases and contains $M(K_4)$ as a restriction (hence is not strongly
+base-orderable). Their direct sum $M = \widetilde{V}_8 \oplus \widetilde{M(K_4)}$
+has rank~$7$ on $28 + 21 = 49 = 7^2$ elements with $7$ pairwise disjoint bases,
+is simultaneously non-representable over every field, not strongly
+base-orderable, non-paving (it has $3$- and $4$-circuits), non-copaving (a
+$3$-circuit and a $4$-circuit have union size $7 < 7 + 2$), and of odd rank
+$7 > 4$, and satisfies Rota's Basis Conjecture by
+Corollary~\ref{cor:sparse-paving}. Note, however, that
+Example~\ref{ex:vamos-k4} is a non-vacuity illustration rather than a
+separation from Wild~\cite[Corollary~9]{Wild1994}: partitioning the $28$
+elements of $\widetilde{V}_8$ into four classes of size~$7$ (putting all $8$
+elements of $S_1$ in two classes) and the $21$ elements of $\widetilde{M(K_4)}$
+into three classes of size~$7$ (putting all $6$ elements of $S_2$ in one class)
+yields a strongly base-orderable partition-matroid weak image $N$ of $M$
+satisfying $7\,\rk_N(X) \ge |X|$ for every subset~$X$, because every basis of
+$N$ avoids all forbidden $4$-sets and triangles and is thus a basis of~$M$.
+\end{example}
+
+\begin{theorem}[All rank-$5$ graphic matroids; audited C++20 + Lean~4]\label{thm:main-graphic5}
+Rota's Basis Conjecture holds for \emph{every} graphic matroid $M(G)$ of rank
+$n = 5$, where $G$ is any finite multigraph (connected or disconnected, with
+arbitrary parallel edges) and $B_0, B_1, B_2, B_3, B_4$ is any (not
+necessarily disjoint) $5$-multiset of bases of $M(G)$.
+\end{theorem}
+
+Rank-$5$ graphic matroids lie outside the degree-$1$ Huang--Rota mechanism
+($\AT(5) = 0$), are in general not paving (e.g., $K_6$ contains $3$- and
+$4$-cycles), not copaving, and not strongly base-orderable
+(Wild~\cite{Wild1994} excludes $K_4$ minors, though individual examples such as
+$M(C_6)$ are both paving and strongly base-orderable), and lie above the
+complete rank-$4$ classifications of Cheung~\cite{Cheung2012} and
+Kirchweger--Scheucher--Szeider~\cite{KirchwegerScheucherSzeider2022}.
+
+\begin{theorem}[Integral degree-$3$ Pl\"ucker identity at odd $n = 3$; exact symbolic $\ZZ$-proof]\label{thm:main-plucker}
+Let $B_0 = (v_0, v_1, v_2)$, $B_1 = (v_3, v_4, v_5)$, and
+$B_2 = (v_6, v_7, v_8)$ be three generic triples of vectors in $\ZZ^3$, and
+let $\Irain(\ZZ[\Gr(3, 9)])$ be the ideal of the integral Grassmannian
+coordinate ring $\ZZ[\Gr(3, 9)]$ generated by the $36$ rainbow $3$-basis
+determinant products $D(P) = [p_0, q_0, r_0][p_1, q_1, r_1][p_2, q_2, r_2]$
+with $\{p_0, p_1, p_2\} = \{0,1,2\}$, $\{q_0, q_1, q_2\} = \{3,4,5\}$, and
+$\{r_0, r_1, r_2\} = \{6,7,8\}$. Then:
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item \emph{Integral membership:}
+    \begin{equation}\label{eq:2T-identity}
+      2 \cdot (\det B_0 \det B_1 \det B_2)^3 \;\in\; \Irain(\ZZ[\Gr(3, 9)]),
+    \end{equation}
+    realized explicitly by a linear combination $L$ of $13{,}176$ nonzero
+    pure-rainbow Pl\"ucker monomials (each divisible by a rainbow product
+    $D(P)$), belonging to the $\ZZ$-lattice $\Lambda$ spanned by the $174$
+    primitive $S_3^3$-antisymmetrized pure-rainbow generators $P_M / g_M$ (as
+    an exact integer combination of $65$ distinct primitive orbit sums, $0$
+    unmatched monomials), and certified to exact remainder~$0$ over~$\ZZ$ by
+    $856{,}632$ integral Grassmann--Pl\"ucker straightening steps.
+  \item \emph{Universal algebraic proof at odd $n = 3$ for $\mathrm{char} \neq 2$:}
+    Evaluating~\eqref{eq:2T-identity} under the ring homomorphism
+    $\ZZ[x_{ij}] \to \FF$ yields a single explicit polynomial proof of Rota's
+    Basis Conjecture at odd rank $n = 3$ over every field $\FF$ of
+    characteristic $\mathrm{char}(\FF) \neq 2$ (including $\QQ$, $\CC$, and
+    every finite field of odd characteristic).
+  \item \emph{Degree and characteristic-$2$ sharpness:}
+    By exact polynomial-coefficient Gaussian elimination on the normalized
+    slice $B_0 = I_3$ of the Zariski-dense open set $\{\det B_0 \neq 0\}$
+    (zero random point evaluations):
+    at degree~$2$ modulo $1{,}000{,}003$, the $49$ nonzero $S_3^3$-invariant
+    generators span a space of exact polynomial rank~$9$ without
+    $(\det B_0 \det B_1 \det B_2)^2$ and rank~$10$ with it;
+    at degree~$3$, the $174$ nonzero primitive pure-rainbow generators
+    $P_M / g_M$ spanning~$\Lambda$ have exact polynomial rank~$29$
+    without $T = (\det B_0 \det B_1 \det B_2)^3$ and rank~$30$ with it
+    modulo~$2$ (versus exact rank~$40$ both without and with~$T$ modulo~$3$).
+    Writing $R = \ZZ[\Gr(3, 9)]$, this certifies
+    $T \notin \mathrm{im}(\Lambda \to R/2R)$ and hence $T \notin \Lambda$;
+    combined with $2T \in \Lambda$ from~\textup{(a)}, the integer constant~$2$
+    in~\eqref{eq:2T-identity} is sharp within the primitive lattice~$\Lambda$.
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[ht]
+\centering
+\caption{Exact verification scope across the three tiers of this paper.}
+\label{tab:verification-scope}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{6.2cm}@{}}
+\toprule
+\textbf{Result} & \textbf{Verification Tier} & \textbf{Artifact \& Check Specification} \\
+\midrule
+Theorem~\ref{thm:main-structural}(a)--(d), Corollary~\ref{cor:sparse-paving};
+disjoint-grid direct sums for partitions $2{+}2{+}1$, $2{+}1{+}1{+}1$, $1^5$ &
+Tier 1: End-to-end standalone Lean~4 (4.35.0 \& 4.34.1) &
+\texttt{RotaCopaving.lean} ($3{,}151$ lines),
+\texttt{RotaDirectSums.lean} ($5{,}568$ lines),
+\texttt{RotaMultiDirectSums.lean} ($7{,}056$ lines);
+$15{,}775$ lines, $480$ top-level theorems, $0$ Mathlib, $0$ warnings,
+$0$ \texttt{sorry}, $0$ \texttt{native\us decide}, core axioms only. \\
+\addlinespace[4pt]
+Theorem~\ref{thm:main-graphic5}: partitions $5$ ($K_6$), $4{+}1$ ($K_5$),
+$3{+}2$ \& $3{+}1{+}1$ ($K_4$), plus multigraph component transport &
+Tier 2: Audited exhaustive C++20 + Lean~4 grid gluing &
+\texttt{k6\us graphic\us exact.cpp} ($79.80$B covering cases over $42.65$B
+$S_6$-orbits, $0$ fail),
+\texttt{k5\us circulant\us exact.cpp} ($47.01$M covering cases over $2.30$M
+$S_5$-orbits, $0$ fail),
+\texttt{k4\us circulant\us exact.cpp} ($1{,}048{,}576$ ordered cases, $0$ fail),
+\texttt{audit\us k6\us primitives.cpp} (3-part audit). \\
+\addlinespace[4pt]
+Theorem~\ref{thm:main-plucker}(a)--(c): odd $n = 3$ Pl\"ucker identity
+and sharpness &
+Tier 3: Exact symbolic algebra over $\ZZ$ and slice $B_0 = I_3$ &
+\texttt{verify\us 2T\us symbolic.py} ($13{,}176$ monomials, $65$ primitive
+orbit sums, $856{,}632$ integral straightening steps, remainder~$0$),
+\texttt{check\us deg3\us sharpness.py} (exact polynomial ranks $9/10$ mod
+$10^6{+}3$, $29/30$ mod $2$, $40/40$ mod $3$). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:verification-scope} summarizes the exact verification boundary
+for every claim in the paper.
+
+% ============================================================================
+\section{Matroid Preliminaries and Multi-Matroid Copaving Rota}\label{sec:copaving}
+% ============================================================================
+
+Throughout, we follow Oxley~\cite{Oxley2011} and match the exact definitions
+formalized in our Lean~4 development.
+
+\begin{definition}[Matroid, duality, paving, copaving, sparse paving]\label{def:matroid}
+A \emph{matroid} $M$ of rank $r$ on a finite ground set $E$ of size $N$
+(formalized as \texttt{Matroid N r} on $\Fin{N}$) is specified by a nonempty
+collection $\mathcal{B}(M)$ of $r$-element subsets of $E$ (the \emph{bases})
+satisfying the basis-exchange axiom: for all $B_1, B_2 \in \mathcal{B}(M)$ and
+$x \in B_1 \setminus B_2$, there exists $y \in B_2 \setminus B_1$ such that
+$(B_1 \setminus \{x\}) \cup \{y\} \in \mathcal{B}(M)$.
+A subset $S \subseteq E$ is \emph{independent} if $S \subseteq B$ for some
+$B \in \mathcal{B}(M)$, and a \emph{circuit} if it is minimally dependent.
+The matroid $M$ is \emph{loopless} if every $e \in E$ belongs to at least one
+basis.
+\begin{itemize}[leftmargin=1.6em]
+  \item The \emph{dual matroid} $M^*$ has rank $N - r$ and bases
+    $\mathcal{B}(M^*) = \{E \setminus B : B \in \mathcal{B}(M)\}$
+    (\texttt{Matroid.dual}, proved via the co-exchange property).
+  \item $M$ is \emph{paving} (\texttt{Matroid.isPaving}) if every subset of
+    cardinality $r - 1$ is independent (for $r \ge 1$, equivalently every
+    circuit has cardinality $\ge r$).
+  \item $M$ is \emph{copaving} (\texttt{Matroid.isCopaving}) if $M^*$ is
+    paving. When $r < N$, this is equivalent to requiring that every
+    $(r + 1)$-element subset $W \subseteq E$ is \emph{spanning}, i.e.,
+    contains a basis of $M$ (\texttt{Matroid.copaving\_spanning}).
+  \item $M$ is \emph{sparse paving} if both $M$ and $M^*$ are paving; thus
+    every sparse paving matroid is copaving.
+\end{itemize}
+\end{definition}
+
+The key structural property of copaving matroids is an extremal separation
+between distinct circuits.
+
+\begin{lemma}[Copaving circuit-union separation; \texttt{copaving\_circuit\_union\_ge}]\label{lem:circuit-union}
+Let $M$ be a copaving matroid of rank $r$ on $E$ with $r < |E|$. For any two
+distinct circuits $C_1 \neq C_2$ of $M$,
+\[
+  |C_1 \cup C_2| \;\ge\; r + 2.
+\]
+\end{lemma}
+
+\begin{proof}
+Suppose toward a contradiction that $|C_1 \cup C_2| \le r + 1$. Since
+$r + 1 \le |E|$, extend $C_1 \cup C_2$ to a subset $W \subseteq E$ of
+cardinality $r + 1$. Because $M$ is copaving and $r < |E|$, $W$ contains a
+basis $B$ of $M$, so $W = B \cup \{z\}$ for a unique $z \in W \setminus B$.
+Then both $C_1$ and $C_2$ are contained in $B \cup \{z\}$. Since $C_1 \neq C_2$
+are circuits, neither contains the other; choose $x \in C_1 \setminus C_2$.
+Because $C_2$ is dependent and $B$ is independent, $z \in C_2$, whence
+$x \neq z$. By fundamental-circuit exchange
+(\texttt{fundamental\_circuit\_exchange}), $B' = (B \setminus \{x\}) \cup \{z\}$
+is a basis of~$M$. Yet $C_2 \subseteq (B \cup \{z\}) \setminus \{x\} = B'$,
+contradicting the dependence of~$C_2$.
+\end{proof}
+
+Lemma~\ref{lem:circuit-union} has two immediate consequences used throughout
+Sections~\ref{sec:copaving} and~\ref{sec:circulant}:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2em]
+  \item If $r \ge 3$, a copaving matroid has \emph{at most one} $2$-circuit
+    (since two distinct $2$-circuits would have union size $\le 4 < 5 \le r + 2$).
+  \item Every independent set $S$ with $|S| \le r - 1$ admits at most one
+    dependent single-element extension $v \notin S$ (Lemma~\ref{lem:unique-dep-ext}).
+\end{enumerate}
+
+\subsection{Multi-matroid copaving Rota via Hamming packing}\label{subsec:multi-copaving}
+On the square grid $E = \Fin{n} \times \Fin{n}$ ($n \ge 3$), call a subset
+$S \subseteq E$ \emph{rainbow} if it hits each row in at most one element,
+encoded by a partial row specification $s : \Fin{n} \to \mathrm{Option}(\Fin{n})$.
+Consider an array of $n$ independent uniformly random row permutations
+$p_0, \dots, p_{n-1} \in S_n$. For any rainbow circuit $C$ of cardinality
+$k = |C| \in \{2, \dots, n\}$ of a fixed loopless copaving matroid $M_j$,
+the probability that $C$ is contained in column~$j$ is precisely $n^{-k}$.
+Since a column of size~$n$ fails to be a basis iff it contains a rainbow
+circuit, the expected number of bad columns satisfies
+\begin{equation}\label{eq:multi-first-moment}
+  \mathbb{E}\bigl[\#\{j : \mathrm{col}_j(p) \notin \mathcal{B}(M_j)\}\bigr]
+  \;\le\; \sum_{j=0}^{n-1} \sum_{\substack{C \text{ rainbow circuit of } M_j}} n^{-|C|}
+  \;=\; \frac{1}{n^n} \sum_{j=0}^{n-1} W(M_j),
+\end{equation}
+where $W(M) = \sum_{C} n^{n - |C|}$.
+
+\begin{lemma}[Hamming-packing weight bound; \texttt{hamming\_packing\_bound}]\label{lem:hamming}
+Let $n \ge 3$ and let $M$ be a loopless copaving matroid of rank $n$ on
+$\Fin{n} \times \Fin{n}$. Then $W(M) \le n^{n-1}$. Moreover, equality
+$W(M) = n^{n-1}$ forces every rainbow circuit of $M$ to intersect row~$0$,
+and the blocks below partition $\Fin{n}^{n-1}$.
+\end{lemma}
+
+\begin{proof}
+To each rainbow circuit $C$ (with specification $s$), associate a subset
+$\mathrm{Blk}(s) \subseteq \Fin{n}^{n-1}$ of tail tuples
+$t = (t_1, \dots, t_{n-1})$ as follows:
+\begin{itemize}[leftmargin=1.6em]
+  \item If $s(0) = \mathrm{some}(v_0)$, define $\mathrm{Blk}(s)$ to be all
+    $t \in \Fin{n}^{n-1}$ matching $s$ on every row $i \ge 1$ where $s(i)$ is
+    defined. Then $|\mathrm{Blk}(s)| = n^{(n-1) - (|C|-1)} = n^{n - |C|}$.
+  \item If $s(0) = \mathrm{none}$, then $C$ meets at least two tail rows
+    $r_1 < r_2$ (as $|C| \ge 2$). Define $\mathrm{Blk}(s)$ to consist of all
+    $t$ matching $s$ on all rows of $C$, together with all $t$ matching $s$
+    on $C \setminus \{r_1\}$ with $t_{r_1} \neq s(r_1)$ and all $t$ matching
+    $s$ on $C \setminus \{r_2\}$ with $t_{r_2} = (s(r_2) + 1) \bmod n$.
+    Then $|\mathrm{Blk}(s)| = (n + 1) \cdot n^{n - 1 - |C|} > n^{n - |C|}$.
+\end{itemize}
+If $t \in \mathrm{Blk}(s_1) \cap \mathrm{Blk}(s_2)$ for two distinct rainbow
+circuits $C_1 \neq C_2$, then every element of $C_1 \cup C_2$ either lies on
+the $(n-1)$-element tail graph of $t$ or is one of at most two exceptional
+elements (the row-$0$ element or the single modified tail coordinate from each
+of $C_1, C_2$). A direct count (\texttt{blockPred\_disjoint}) yields
+$|C_1 \cup C_2| \le (n - 1) + 2 = n + 1$, contradicting
+Lemma~\ref{lem:circuit-union} ($|C_1 \cup C_2| \ge n + 2$). Hence the blocks
+$\mathrm{Blk}(s)$ are pairwise disjoint inside $\Fin{n}^{n-1}$, so
+\[
+  W(M) \;=\; \sum_{s} n^{n - |C_s|} \;\le\; \sum_{s} |\mathrm{Blk}(s)| \;\le\; n^{n-1},
+\]
+with strict inequality if any rainbow circuit avoids row~$0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main-structural}(a)]
+By~\eqref{eq:multi-first-moment} and Lemma~\ref{lem:hamming}, the average
+number of bad columns over all $(n!)^n$ row arrangements is at most
+$n^{-n} \cdot n \cdot n^{n-1} = 1$. If $W(M_j) < n^{n-1}$ for any $j$, the
+average is strictly less than~$1$, so a zero-bad-column arrangement exists.
+If $W(M_j) = n^{n-1}$ for every $j$, Lemma~\ref{lem:hamming} forces every
+rainbow circuit of every $M_j$ to hit row~$0$, and the blocks of $M_1$ to
+partition all of $\Fin{n}^{n-1}$. Pick any rainbow circuit $s_1$ of $M_0$ (with
+row-$0$ value $v_{1,0}$), choose a tail tuple $t \in \Fin{n}^{n-1}$ avoiding
+$s_1$ in every tail row $1 \le i \le n - 1$, and let $s_2$ be the rainbow
+circuit of $M_1$ whose block covers $t$ (with row-$0$ value $v_{2,0}$). If
+$v_{2,0} \neq v_{1,0}$, then $s_1$ and $s_2$ are disjoint in every row. If
+$v_{2,0} = v_{1,0}$, pick any tail row $r^* \ge 1$ in $s_2$ (existing since
+$|s_2| \ge 2$) and use $n \ge 3$ (\texttt{exists\_ne\_two}) to choose a third
+value $w \in \Fin{n}$ distinct from both $s_2(r^*)$ and any value of $s_1$ in
+row~$r^*$. Modifying $t$ at coordinate $r^*$ to~$w$ gives a tail tuple $t'$
+still avoiding $s_1$ in every tail row; let $s_2'$ be the rainbow circuit of
+$M_1$ whose block covers $t'$. Then $s_2' \neq s_2$ (they disagree at row
+$r^*$), and $s_2'$ cannot also have row-$0$ value $v_{1,0} = v_{2,0}$:
+otherwise every element of $s_2 \cup s_2'$ would lie on the $(n-1)$-element
+tail graph of $t$ together with $(0, v_{1,0})$ and $(r^*, w)$, giving
+$|s_2 \cup s_2'| \le (n - 1) + 2 = n + 1$, contradicting
+Lemma~\ref{lem:circuit-union}. Hence $s_2'$ is disjoint from $s_1$ in every
+row. Completing $s_1$ (in column~$0$) and $s_2$ or $s_2'$ (in column~$1$) via
+\texttt{pick\_distinct\_pair} yields a valid row arrangement $p^*$ with at
+least~$2$ bad columns, forcing the minimum number of bad columns to be strictly
+below the average $\le 1$, i.e.,~$0$ (\texttt{rota\_multi\_copaving}).
+
+For a single copaving matroid $M$ whose rows are bases: $n = 1$ is trivial,
+$n = 2$ follows by direct basis-exchange case analysis
+(\texttt{rota\_rank2\_general}), and $n \ge 3$ follows from
+\texttt{rota\_multi\_copaving} with $M_j = M$ (\texttt{rota\_copaving\_all\_n}).
+
+For sharpness at $n = 2$, we formalize (up to relabeling) the two-matroid
+counterexample of Geelen and Humphries~\cite{GeelenHumphries2006}: define two
+rank-$2$ matroids $M_0, M_1$ on
+$\Fin{2} \times \Fin{2} = \{0,1,2,3\}$ (rows $\{0,1\}$ and $\{2,3\}$) by
+forbidding the $2$-circuits $\{0,2\}, \{1,3\}$ in $M_0$ and $\{0,3\}, \{1,2\}$
+in $M_1$. Both are loopless and copaving (every $3$-subset contains a row,
+hence is spanning), and both rows are bases of $M_0$ and $M_1$; yet every
+arrangement places a forbidden pair in either column~$0$ or column~$1$
+(\texttt{rota\_multi\_copaving\_n2\_sharp}).
+\end{proof}
+
+% ============================================================================
+\section{Circulant Decompositions, Ghost-Hall, and Multi-Summand Direct Sums}\label{sec:circulant}
+% ============================================================================
+
+To lift Rota's Basis Conjecture across arbitrary direct sums
+$M_1 \oplus \cdots \oplus M_k$, we decompose each summand of rank $r_s$ on the
+common $m$-row grid ($m = \sum_{s=1}^k r_s$) using a fixed cyclic incidence
+pattern with \emph{zero row relabeling}.
+
+\begin{definition}[$r$-regular circulant decomposition; \texttt{HasCirculantDecomp}]\label{def:circulant}
+Let $1 \le r \le m$, and let $M$ be a matroid of rank~$r$ on
+$\Fin{m} \times \Fin{r}$. For a family of bijections
+$p : \Fin{m} \to (\Fin{r} \to \Fin{r})$ and each $j \in \Fin{m}$, define the
+$j$-th \emph{circulant column} (\texttt{circCol p j}) to be the $r$-element
+subset
+\[
+  C_j(p) \;=\; \bigl\{\bigl(i,\, p_i((i - j) \bmod m)\bigr) : i \in \Fin{m},\; (i - j) \bmod m < r\bigr\}.
+\]
+Equivalently, column $j$ picks one element from each of the $r$ cyclically
+consecutive rows $j, j+1, \dots, j+r-1 \pmod m$, and each row $i$ distributes
+its $r$ elements bijectively across the $r$ columns
+$i, i-1, \dots, i-r+1 \pmod m$. We say $M$ \emph{admits an $r$-regular
+circulant decomposition} (\texttt{HasCirculantDecomp M}) if there exist
+bijections $p_i : \Fin{r} \to \Fin{r}$ ($i \in \Fin{m}$) such that
+$C_j(p) \in \mathcal{B}(M)$ for every $j \in \Fin{m}$.
+\end{definition}
+
+When $m = r = n$, setting $\tilde{p}_i(j) = p_i((i - j) \bmod n)$ converts any
+$n$-regular circulant decomposition directly into a Rota decomposition
+(\texttt{rota\_of\_hasCirculantDecomp}).
+
+\subsection{Universal closure under rectangular direct sums}\label{subsec:direct-sum-closure}
+Given $M_1$ of rank $r_1 \ge 1$ on $\Fin{m} \times \Fin{r_1}$ and $M_2$ of
+rank $r_2 \ge 1$ on $\Fin{m} \times \Fin{r_2}$, their \emph{rectangular direct
+sum} $M_1 \oplus_m M_2$ (\texttt{Matroid.directSumRect}) is the matroid of
+rank $r_1 + r_2$ on $\Fin{m} \times \Fin{r_1 + r_2}$ whose row~$i$ is the
+disjoint union of row~$i$ of $M_1$ (slots $0, \dots, r_1 - 1$) and row~$i$ of
+$M_2$ (slots $r_1, \dots, r_1 + r_2 - 1$), and whose bases are the subsets
+projecting to bases of $M_1$ and $M_2$.
+
+\begin{proposition}[Direct-sum closure; \texttt{hasCirculantDecomp\us directSumRect}]\label{prop:ds-closure}
+Let $r_1, r_2 \ge 1$ with $r_1 + r_2 \le m$. If $M_1$ and $M_2$ both admit
+circulant decompositions on $m$ rows (with zero row relabeling), then
+$M_1 \oplus_m M_2$ admits an $(r_1 + r_2)$-regular circulant decomposition on
+$m$ rows (with zero row relabeling).
+\end{proposition}
+
+\begin{proof}
+Let $p^{(1)}$ and $p^{(2)}$ witness \texttt{HasCirculantDecomp} for $M_1$ and
+$M_2$. Define $p_i : \Fin{r_1 + r_2} \to \Fin{r_1 + r_2}$
+(\texttt{combineRectCircPerms}) by
+\[
+  p_i(d) \;=\;
+  \begin{cases}
+    r_1 + p^{(2)}_i(d), & 0 \le d < r_2, \\
+    p^{(1)}_i(d - r_2), & r_2 \le d < r_1 + r_2.
+  \end{cases}
+\]
+Each $p_i$ is visibly a bijection. For any column $j \in \Fin{m}$, the rows
+$i$ with $(i - j) \bmod m < r_1 + r_2$ partition cleanly into two disjoint
+cyclic blocks:
+\begin{itemize}[leftmargin=1.6em]
+  \item $0 \le (i - j) \bmod m < r_2$, which projects onto the $M_2$-side as
+    precisely $C_j(p^{(2)}) \in \mathcal{B}(M_2)$; and
+  \item $r_2 \le (i - j) \bmod m < r_1 + r_2$ (equivalently
+    $0 \le (i - (j + r_2)) \bmod m < r_1$), which projects onto the $M_1$-side
+    as precisely $C_{(j + r_2) \bmod m}(p^{(1)}) \in \mathcal{B}(M_1)$.
+\end{itemize}
+Because $r_1 + r_2 \le m$, these two cyclic arcs do not wrap around onto one
+another, so every column $C_j(p)$ projects to a basis in both factors.
+\end{proof}
+
+Notice why \emph{zero row relabeling} is decisive: if individual summands
+required incompatible row permutations $\rho_1 \neq \rho_2$, their circulant
+windows could not be aligned simultaneously across $k \ge 3$ summands.
+
+\subsection{Transversal, rank-\texorpdfstring{$1$}{1}, and arbitrary rank-\texorpdfstring{$2$}{2} circulants}\label{subsec:trans-r1-r2}
+
+\begin{proposition}[Transversal, rank-$1$, and rank-$2$ circulants]\label{prop:base-classes}
+Each of the following classes satisfies \texttt{HasCirculantDecomp} with zero
+row relabeling:
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item \emph{Transversal matroids (\texttt{rota\_transversal\_circulant}):}
+    Any transversal matroid $T$ of rank $r \ge 1$ on $m \ge r$ disjoint basis
+    rows (represented by a set system $A : \Fin{r} \to \mathcal{P}(E)$).
+  \item \emph{Rank-$1$ matroids (\texttt{rota\_rank1\_circulant}):}
+    Any rank-$1$ matroid on $m \ge 1$ disjoint basis rows.
+  \item \emph{Arbitrary rank-$2$ matroids (\texttt{rota\_rank2\_circulant}):}
+    Any rank-$2$ matroid $M$ on $m \ge 2$ disjoint basis rows.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\emph{(a)} For each row $i$, pick a bijection $p_i : \Fin{r} \to \Fin{r}$
+assigning $(i, p_i(d)) \in A_d$ (existing because row~$i$ is a transversal
+basis). Then column $j$ picks $(j+d, p_{j+d}(d)) \in A_d$ for each
+$d = 0, \dots, r-1$, which is a system of distinct representatives for $A$ and
+hence a basis of $T$.
+
+\emph{(b)} For $r = 1$, $p_i = \mathrm{id}$ places row~$j$ directly into
+column~$j$.
+
+\emph{(c)} Let $r = 2$, $m \ge 2$. Since every row is a basis, $M$ is
+loopless, and parallelism $x \parallel y$ ($x = y$ or $\{x,y\}$ dependent) is
+an equivalence relation on $E$ (\texttt{rank2\_para\_trans}) under which the
+two elements $(i, 0)$ and $(i, 1)$ of every row~$i$ lie in distinct parallel
+classes. Specifying a permutation $p_i \in S_2$ is equivalent to choosing
+$b_i = p_i(0) \in \{0,1\}$ (with $p_i(1) = 1 - b_i$), so column $j$ consists of
+$\{(j, b_j),\, (j+1, 1 - b_{j+1})\}$, which is a basis iff
+$(j, b_j) \not\parallel (j+1, 1 - b_{j+1})$.
+\begin{itemize}[leftmargin=1.6em]
+  \item \emph{Case 1 (cycle breaking):} Suppose there exist $j_0 \in \Fin{m}$
+    and $u_0 \in \{0,1\}$ such that $(j_0, u_0)$ is not parallel to either
+    element of row $j_0 + 1$. Set $b_{j_0} = u_0$ and walk backward around the
+    cycle: having chosen $b_{j+1}$, since the two elements of row~$j$ are not
+    parallel to each other, at least one choice of $b_j \in \{0,1\}$ satisfies
+    $(j, b_j) \not\parallel (j+1, 1 - b_{j+1})$. When the walk returns to
+    $j_0$, the closing condition at column $j_0$ holds automatically by the
+    choice of $(j_0, u_0)$.
+  \item \emph{Case 2 (uniform parallel class):} Otherwise, every element of
+    every row~$j$ is parallel to an element of row~$j+1$. By transitivity of
+    parallelism along $0 \to 1 \to \cdots \to m-1$, every row~$i$ contains an
+    element $(i, b_i)$ parallel to $(0, 0)$. For every $j$, since
+    $(j+1, b_{j+1}) \parallel (0,0) \parallel (j, b_j)$ and
+    $(j+1, 1 - b_{j+1}) \not\parallel (j+1, b_{j+1})$, we get
+    $(j, b_j) \not\parallel (j+1, 1 - b_{j+1})$, so every column is a basis.
+\end{itemize}
+\end{proof}
+
+\subsection{Copaving circulants in the dense regime \texorpdfstring{$r + 1 \le m \le 2r - 1$}{r+1 <= m <= 2r-1}}\label{subsec:copaving-dense}
+For $r \ge 3$ and $r + 1 \le m \le 2r - 1$, let $C$ be a loopless copaving
+matroid on $\Fin{m} \times \Fin{r}$. For each rainbow circuit $s$ of size
+$k = |s| \in \{2, \dots, r\}$, let $N_{\mathrm{circ}}(s)$ denote the number of
+circulant columns $j \in \Fin{m}$ whose $r$-row cyclic window contains all
+rows of $s$. Under independent uniform row permutations $p_i \in S_r$,
+the expected number of bad circulant columns is at most
+$r^{-r} \sum_s N_{\mathrm{circ}}(s)\, r^{r - |s|}$.
+
+Consider the cyclic universe $\mathcal{U}_{\mathrm{cyc}} = \Fin{m} \times \Fin{r}^{r-1}$
+of cardinality $m r^{r-1}$. For each pair $(j, t) \in \mathcal{U}_{\mathrm{cyc}}$,
+let
+\[
+  \mathrm{graph}(j, t) \;=\; \bigl\{\bigl((j + u) \bmod m,\; t_u\bigr) : 0 \le u \le r - 2\bigr\}
+\]
+be the $(r-1)$-element graph of $t$ on the $(r-1)$-row cyclic window
+$J_j = \{j, j+1, \dots, j+r-2\} \pmod m$. For each rainbow circuit $s$ (with
+underlying element set $C_s$), define
+\[
+  F_{\mathrm{cyc}}^*(s) \;=\; \bigl\{(j, t) \in \mathcal{U}_{\mathrm{cyc}} : |C_s \setminus \mathrm{graph}(j, t)| \le 1\bigr\}
+\]
+(\texttt{inFcyc} in \texttt{RotaDirectSums.lean}). If
+$(j, t) \in F_{\mathrm{cyc}}^*(s_1) \cap F_{\mathrm{cyc}}^*(s_2)$ for two
+distinct rainbow circuits $C_{s_1} \neq C_{s_2}$, then every element of
+$C_{s_1} \cup C_{s_2}$ lies in $\mathrm{graph}(j, t)$ except for at most one
+element of $C_{s_1}$ and at most one element of $C_{s_2}$, whence
+$|C_{s_1} \cup C_{s_2}| \le (r - 1) + 2 = r + 1$, contradicting
+Lemma~\ref{lem:circuit-union}. Thus the sets $F_{\mathrm{cyc}}^*(s)$ are
+pairwise disjoint inside $\mathcal{U}_{\mathrm{cyc}}$, giving
+$\sum_s |F_{\mathrm{cyc}}^*(s)| \le m r^{r-1}$. Writing
+$W(s) = N_{\mathrm{circ}}(s)\, r^{r - |s|}$, each circulant column $j$ whose
+$r$-row window contains $C_s$ contributes witnesses in $F_{\mathrm{cyc}}^*(s)$
+from both of its $(r-1)$-row subwindows $J_j$ and $J_{(j+1)\bmod m}$ (and, when
+$C_s$ lies inside $J_j$, also from single-coordinate perturbations on $J_j$);
+the formal per-circuit bound \texttt{Fcyc\_circuit\_bounds} in
+\texttt{RotaDirectSums.lean} establishes that:
+\begin{itemize}[leftmargin=1.6em]
+  \item every rainbow circuit $s$ with $|s| \ge 3$ (or $N_{\mathrm{circ}}(s) = 1$)
+    satisfies $2\, W(s) \le |F_{\mathrm{cyc}}^*(s)|$; and
+  \item the unique possible rainbow $2$-circuit $s_0$ (at most one exists by
+    Lemma~\ref{lem:circuit-union} since $r \ge 3$) satisfies
+    $2\, W(s_0) \le |F_{\mathrm{cyc}}^*(s_0)| + (N_{\mathrm{circ}}(s_0) - 1)\, r^{r-3} \le |F_{\mathrm{cyc}}^*(s_0)| + (r - 2)\, r^{r-3}$
+    (using $N_{\mathrm{circ}}(s_0) \le r - 1$).
+\end{itemize}
+Summing over all rainbow circuits $s$ yields
+\[
+  2 \sum_s W(s) \;\le\; \sum_s |F_{\mathrm{cyc}}^*(s)| + (r - 2)\, r^{r-3}
+  \;\le\; m r^{r-1} + (r - 2)\, r^{r-3} \;<\; 2 r^r
+\]
+whenever $m \le 2r - 1$ (since $m r^{r-1} \le (2r - 1) r^{r-1}$ and
+$(r - 2) r^{r-3} < r^{r-1}$). Dividing by~$2$ gives $\sum_s W(s) < r^r$,
+proving $\mathbb{E}[\text{bad cols}] < 1$ with \emph{zero row relabeling}
+(\texttt{rota\_copaving\_circulant\_core} in \texttt{RotaDirectSums.lean}).
+
+\subsection{The deterministic Ghost-Hall algorithm for all \texorpdfstring{$m \ge 2r$}{m >= 2r}}\label{subsec:ghost-hall}
+When $m \ge 2r$, the probabilistic bound $m / (2r) \ge 1$ fails completely.
+We resolve \emph{all} $r \ge 3$ and \emph{all} $m \ge 2r$ (including $m = 2r$
+with zero row relabeling) by an entirely deterministic row-by-row
+construction built from three elementary lemmas.
+
+\begin{lemma}[Avoidance matching; \texttt{exists\_perm\_avoiding\_option}]\label{lem:avoidance}
+Let $r \ge 1$ and $f : \Fin{r} \to \mathrm{Option}(\Fin{r})$. If there is no
+$v^* \in \Fin{r}$ such that $f(u) = \mathrm{some}(v^*)$ for all $u \in \Fin{r}$,
+then there exists a bijection $\pi : \Fin{r} \to \Fin{r}$ such that
+$f(u) \neq \mathrm{some}(\pi(u))$ for all $u \in \Fin{r}$.
+\end{lemma}
+
+\begin{proof}
+Choose a bijection $\pi : \Fin{r} \to \Fin{r}$ minimizing the number of hits
+$h(\pi) = |\{u \in \Fin{r} : f(u) = \mathrm{some}(\pi(u))\}|$. If
+$h(\pi) > 0$, pick $u_0$ with $f(u_0) = \mathrm{some}(\pi(u_0))$. By
+hypothesis, there exists $u_1 \in \Fin{r}$ such that
+$f(u_1) \neq \mathrm{some}(\pi(u_0))$ (so $u_1 \neq u_0$). Swapping the values
+of $\pi$ at $u_0$ and $u_1$ produces a bijection $\pi'$ with
+$\pi'(u_0) = \pi(u_1) \neq \pi(u_0)$ (fixing $u_0$) and
+$\pi'(u_1) = \pi(u_0)$ (leaving $u_1$ unhit), while all other inputs are
+unchanged. Hence $h(\pi') < h(\pi)$, a contradiction.
+\end{proof}
+
+\begin{lemma}[Copaving unique dependent extension \& disjoint pair obstruction]\label{lem:unique-dep-ext}
+Let $M$ be a loopless copaving matroid of rank $r \ge 1$ on $E$ with $r < |E|$.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item \textup{(\texttt{copaving\_unique\_dep\_ext})} If $S \subseteq E$ is
+    independent with $|S| \le r - 1$, then there is at most one element
+    $v \in E \setminus S$ such that $S \cup \{v\}$ is dependent.
+  \item \textup{(\texttt{copaving\_disj\_not\_both\_dep})} If $S_1, S_2 \subseteq E$
+    are disjoint with $|S_1| + |S_2| \le r$ and $x \in E$, then $S_1 \cup \{x\}$
+    and $S_2 \cup \{x\}$ cannot both be dependent.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\emph{(a)} If $S \cup \{v_1\}$ and $S \cup \{v_2\}$ are dependent for distinct
+$v_1, v_2 \notin S$, pick circuits $K_i \subseteq S \cup \{v_i\}$ ($i = 1, 2$).
+Because $S$ is independent, $v_1 \in K_1 \setminus K_2$, so $K_1 \neq K_2$,
+yet $|K_1 \cup K_2| \le |S| + 2 \le r + 1$, contradicting
+Lemma~\ref{lem:circuit-union}.
+
+\emph{(b)} Pick circuits $K_i \subseteq S_i \cup \{x\}$. Since $M$ is
+loopless, $\{x\}$ is independent, while $S_1 \cap S_2 = \emptyset$ forces
+$K_1 \cap K_2 \subseteq \{x\}$; thus $K_1 \neq K_2$. Yet
+$|K_1 \cup K_2| \le |S_1| + |S_2| + 1 \le r + 1$, contradicting
+Lemma~\ref{lem:circuit-union}.
+\end{proof}
+
+\begin{theorem}[Ghost-Hall deterministic copaving circulant; \texttt{rota\_copaving\_circulant\_ge\_2r}]\label{thm:ghost-hall}
+Let $r \ge 3$ and $m \ge 2r$. Every loopless copaving matroid $M$ of rank~$r$
+on $\Fin{m} \times \Fin{r}$ satisfies \texttt{HasCirculantDecomp} (with zero
+row relabeling).
+\end{theorem}
+
+\begin{proof}
+We assign row permutations $p_0, p_1, \dots, p_{m-1} \in S_r$ sequentially in
+steps $k = 0, 1, \dots, m - 1$. At the start of step~$k$, let
+$\mathrm{realCol}(k, j)$ denote the elements already placed into column~$j$
+from rows $0, \dots, k - 1$.
+
+The only obstacle to greedy row-by-row placement via
+Lemma~\ref{lem:avoidance} arises when a \emph{late row}
+$l_t = m - r + 1 + t$ ($t \in \{0, \dots, r - 2\}$) arrives: its
+$r$-column neighborhood contains column $l_t$ (which already received $t + 1$
+wrapped-around elements from early rows $0, \dots, t$) together with columns
+that are nearly full, so the sum of two column sizes can exceed~$r$ and
+Lemma~\ref{lem:unique-dep-ext}(b) no longer prevents a single element
+$v^* \in \mathrm{row}(l_t)$ from being forbidden in all $r$ columns
+simultaneously.
+
+To prevent this, reserve for each late row $l_t = m - r + 1 + t$
+($0 \le t \le r - 2$) its \emph{private ghost column}
+\[
+  g_t \;=\; m - 2r + 2 + t \;\in\; \{m - 2r + 2, \dots, m - r\}.
+\]
+Observe the exact arithmetic (using $m \ge 2r$ and $r \ge 3$):
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+  \item The $r - 1$ ghost columns $g_0 < \cdots < g_{r-2}$ are pairwise
+    distinct and satisfy $g_t \ge 2$, while $l_t - g_t = r - 1$, so row $l_t$
+    is the \emph{last} row ever placed into column $g_t$.
+  \item At step $k = t + 1$ (immediately after row~$t$ is placed), column
+    $l_t$ has received all $t + 1 \le r - 1$ of its wrapped-around early
+    elements (rows $0, \dots, t$) and will receive \emph{no further elements}
+    until row $l_t$ itself arrives. Meanwhile, column $g_t$ is completely empty
+    at step $k = t + 1$: since $m \ge 2r$ and $0 \le t \le r - 2$, we have
+    $t + 2 \le m - 2r + 2 + t = g_t \le m - r$, so every early row
+    $i \in \{0, \dots, t\}$ satisfies $0 \le i < g_t$ and
+    $(i - g_t) \bmod m = i + m - g_t \ge m - (m - r) = r$, giving
+    $\mathrm{realCol}(t + 1, g_t) = \emptyset$.
+\end{enumerate}
+Immediately after step $k = t$ finishes (moving to $k' = t + 1$), query
+column $l_t$: by Lemma~\ref{lem:unique-dep-ext}(a), there is at most one
+$v_t \in \Fin{r}$ such that $\mathrm{realCol}(t + 1, l_t) \cup \{(l_t, v_t)\}$
+is dependent. If such a $v_t$ exists, record $\mathrm{gmap}(t) = \mathrm{some}(v_t)$
+and insert the \emph{ghost element} $(l_t, v_t)$ into column $g_t$, keeping it
+active during steps $t + 1 \le k \le l_t$ (and removing it just as row $l_t$
+is processed). Define $\mathrm{activeCol}(k, j)$ to be $\mathrm{realCol}(k, j)$
+plus the active ghost element (if $j = g_t$ and $t + 1 \le k \le l_t$), and
+$\mathrm{preCol}(k, j)$ similarly with strict inequality $k < l_t$.
+
+We maintain the invariant \texttt{GhostInv}$(k)$:
+\begin{itemize}[leftmargin=1.6em]
+  \item $p_i$ is a bijection for all $i < k$;
+  \item $\mathrm{activeCol}(k, j)$ is independent in $M$ for every $j \in \Fin{m}$;
+  \item for every $t \in \Fin{r-1}$ with $t + 1 \le k \le l_t$, if
+    $\mathrm{realCol}(k, l_t) \cup \{(l_t, v)\}$ is dependent, then
+    $\mathrm{gmap}(t) = \mathrm{some}(v)$.
+\end{itemize}
+For $k = 0$, every column is empty and \texttt{GhostInv}$(0)$ holds trivially.
+For the inductive step $k \to k + 1$ ($0 \le k < m$), let
+$j_d = (k - d) \bmod m$ ($d \in \Fin{r}$) be the $r$ columns receiving row~$k$.
+For each $d$, $\mathrm{preCol}(k, j_d)$ is a subset of $\mathrm{activeCol}(k, j_d)$
+(hence independent), contains no element of row~$k$, and has cardinality at
+most $r - 1$ (even when $j_d = g_t$ carries an active ghost, because rows $k$
+and $l_t$ are both not yet placed in $\mathrm{realCol}(k, g_t)$). By
+Lemma~\ref{lem:unique-dep-ext}(a), each $d \in \Fin{r}$ has at most one
+forbidden value $\mathrm{forb}(d) \in \mathrm{Option}(\Fin{r})$.
+
+We verify that $\mathrm{forb}$ cannot be constantly $\mathrm{some}(v^*)$:
+\begin{itemize}[leftmargin=1.6em]
+  \item \emph{Late row ($k = l_t \ge m - r + 1$):} Look at $d = 0$
+    ($j_0 = l_t$) and $d = r - 1$ ($j_{r-1} = g_t$). Since $\mathrm{forb}(0) = \mathrm{some}(v^*)$,
+    $\mathrm{realCol}(l_t, l_t) \cup \{(l_t, v^*)\}$ is dependent, so by
+    \texttt{GhostInv}$(l_t)$, $\mathrm{gmap}(t) = \mathrm{some}(v^*)$.
+    Therefore $\mathrm{activeCol}(l_t, g_t) = \mathrm{realCol}(l_t, g_t) \cup \{(l_t, v^*)\}$
+    is \emph{independent} by \texttt{GhostInv}$(l_t)$, contradicting
+    $\mathrm{forb}(r - 1) = \mathrm{some}(v^*)$.
+  \item \emph{First two rows ($k < 2$):} Since $k < 2 \le m - 2r + 2$,
+    $\mathrm{preCol}(k, j_0) = \emptyset$. Because $M$ is loopless,
+    $\{(k, v^*)\}$ is independent, contradicting $\mathrm{forb}(0) = \mathrm{some}(v^*)$.
+  \item \emph{Middle rows ($2 \le k \le m - r$):} Look at $j_0 = k$ and
+    $j_1 = k - 1$. Their pre-columns $\mathrm{preCol}(k, j_0)$ and
+    $\mathrm{preCol}(k, j_1)$ are disjoint (\texttt{preCol\_disjoint}: real
+    elements are disjoint across columns by bijectivity of $p_i$, and each
+    ghost element $(l_t, v_t)$ sits only in its unique private column $g_t$).
+    Moreover, $|\mathrm{realCol}(k, j_0)| = 0$ and $|\mathrm{realCol}(k, j_1)| \le 1$,
+    so even with at most one ghost in each,
+    $|\mathrm{preCol}(k, j_0)| + |\mathrm{preCol}(k, j_1)| \le 1 + 2 = 3 \le r$.
+    By Lemma~\ref{lem:unique-dep-ext}(b), $(k, v^*)$ cannot be dependent with
+    both, a contradiction.
+\end{itemize}
+Hence Lemma~\ref{lem:avoidance} yields a bijection $\pi = p_k : \Fin{r} \to \Fin{r}$
+avoiding $\mathrm{forb}(d)$ for every $d$. If $k < r - 1$, we activate
+$\mathrm{gmap}'(k)$ in the empty column $g_k$ (which stays independent of size
+$\le 1$ since $M$ is loopless). All other active columns either remain
+unchanged or receive $(k, \pi(d))$ while remaining independent, and for every
+$t$ with $t < k < l_t$, row~$k$ misses column $l_t$, preserving
+$\mathrm{realCol}(k+1, l_t) = \mathrm{realCol}(k, l_t)$ until row $l_t$
+arrives.
+Thus \texttt{GhostInv}$(k + 1)$ holds. At $k = m$, all ghosts have retired, so
+$\mathrm{activeCol}(m, j) = C_j(p)$ is an independent $r$-set---hence a basis of
+$M$---for every $j \in \Fin{m}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main-structural}(b)--(d) and Corollary~\ref{cor:sparse-paving}]
+Combining Section~\ref{subsec:copaving-dense} ($r + 1 \le m \le 2r - 1$) with
+Theorem~\ref{thm:ghost-hall} ($m \ge 2r$) yields
+\texttt{rota\_copaving\_circulant\_all\_m} for all $r \ge 3$ and all
+$m \ge r + 1$ with zero row relabeling, proving~\textup{(b)}.
+Proposition~\ref{prop:base-classes} proves~\textup{(c)}.
+Proposition~\ref{prop:ds-closure} proves direct-sum closure. For unequal-rank
+$C_1 \oplus C_2$ ($r_1, r_2 \ge 1$), set $m = r_1 + r_2$; each factor has
+$r_s + 1 \le m$ and admits a circulant decomposition by
+Proposition~\ref{prop:base-classes}(b)--(c) (if $r_s \in \{1, 2\}$) or
+part~\textup{(b)} (if $r_s \ge 3$), giving \texttt{rota\_direct\_sum\_unequal\_copaving}.
+Finally, induction over the inductive family \texttt{CircSummand} generated by
+transversal, rank-$1$, rank-$2$, and copaving ($r \ge 3, r + 1 \le m$)
+summands closed under \texttt{Matroid.directSumRect} gives
+\texttt{CircSummand.hasCirculantDecomp} and \texttt{rota\_direct\_sum\_multi},
+proving~\textup{(d)} and Corollary~\ref{cor:sparse-paving}.
+\end{proof}
+
+% ============================================================================
+\section{Complete Proof for All Rank-\texorpdfstring{$5$}{5} Graphic Matroids}\label{sec:graphic5}
+% ============================================================================
+
+Let $G$ be any finite multigraph whose cycle matroid $M(G)$ has rank~$5$, and
+let $B_0, B_1, B_2, B_3, B_4$ be any (not necessarily disjoint) $5$-multiset
+of bases of $M(G)$. Restrict $G$ to the edge multiset
+$E' = B_0 \sqcup B_1 \sqcup B_2 \sqcup B_3 \sqcup B_4$ (taking parallel copies
+for any edge shared across multiple $B_i$, which preserves being graphic on the
+same vertex set), and delete isolated vertices. Let $G_1, \dots, G_k$ be the
+connected components of the resulting multigraph $G'$, with $v_s = |V(G_s)| \ge 2$
+vertices and graphic rank $r_s = v_s - 1 \ge 1$. Then
+$M(G') = M(G_1) \oplus \cdots \oplus M(G_k)$ with $r_1 + \cdots + r_k = 5$,
+and each basis $B_i$ splits as $B_i = B_{i,1} \sqcup \cdots \sqcup B_{i,k}$
+where $B_{i,s}$ is a spanning tree of $G_s$.
+
+Crucially, because a spanning tree has no $2$-cycles (no parallel edges), each
+$B_{i,s}$ is a simple spanning tree of the complete graph $K_{r_s + 1}$ on
+$V(G_s)$, and two edges from different rows $B_{i,s}, B_{i',s}$ form a
+$2$-cycle in $M(G_s)$ if and only if they have the \emph{same} pair of
+endpoints in $K_{r_s + 1}$. Hence finding a transversal decomposition of
+$B_0, \dots, B_4$ in the multigraph $G_s$ is \emph{identical} to finding a
+decomposition into simple spanning trees of $K_{r_s + 1}$ (forbidding repeated
+edge indices within any column).
+
+Thus Theorem~\ref{thm:main-graphic5} reduces completely to the $p(5) = 7$
+integer partitions of~$5$:
+\begin{equation}\label{eq:partitions5}
+  5,\quad 4 + 1,\quad 3 + 2,\quad 3 + 1 + 1,\quad 2 + 2 + 1,\quad 2 + 1 + 1 + 1,\quad 1 + 1 + 1 + 1 + 1.
+\end{equation}
+
+\subsection{Disconnected partitions (\texorpdfstring{$4{+}1$, $3{+}2$, $3{+}1{+}1$, $2{+}2{+}1$, $2{+}1{+}1{+}1$, $1^5$}{4+1, 3+2, 3+1+1, 2+2+1, 2+1+1+1, 1+1+1+1+1})}\label{subsec:disconn5}
+\begin{itemize}[leftmargin=1.6em]
+  \item \emph{Partitions $2{+}2{+}1$, $2{+}1{+}1{+}1$, and $1^5$:} Every
+    component has rank $1$ or $2$. Once the multigraph decomposition above
+    transports the $5$ bases onto the disjoint direct-sum grid
+    $\Fin{5} \times \Fin{5}$ (a paper reduction), all three direct-sum grid
+    theorems are formally verified in standalone Lean~4 by
+    Theorem~\ref{thm:main-structural}(d) (\texttt{rota\_direct\_sum\_multi}).
+  \item \emph{Partitions $3{+}2$ and $3{+}1{+}1$:} The rank-$2$ and rank-$1$
+    summands admit $5$-row circulant decompositions with zero row relabeling by
+    Proposition~\ref{prop:base-classes}(b)--(c). For the rank-$3$ graphic
+    summand ($K_4$, which has $4^2 = 16$ spanning trees), our verifier
+    \texttt{k4\_circulant\_exact.cpp} exhaustively checks all
+    $16^5 = 1{,}048{,}576$ \emph{ordered} $5$-tuples $(T_0, T_1, T_2, T_3, T_4)$
+    of spanning trees of $K_4$ against the exact $3$-regular circulant
+    \texttt{circCol} at $(m = 5, r = 3)$ with \emph{zero row relabeling},
+    confirming $0$ failures in $0.03$\,s. Proposition~\ref{prop:ds-closure}
+    immediately closes both $3{+}2$ and $3{+}1{+}1$.
+  \item \emph{Partition $4{+}1$:} At $(m = 5, r = 4)$, each circulant column
+    omits a distinct single row, so the $4$-regular circulant hypergraph is
+    completely $S_5$-symmetric in row order. For $K_5$ ($5^3 = 125$ spanning
+    trees in $3$ unlabeled $S_5$-orbits), \texttt{k5\_circulant\_exact.cpp}
+    runs an $S_5 \times \Aut(T_0)$ covering enumeration with repetitions over
+    $47{,}005{,}875$ unordered $5$-multisets of spanning trees of $K_5$ on the
+    $4$-regular circulant (covering all $2{,}297{,}266$ distinct $S_5$-orbits
+    by a separate Burnside count), confirming $0$ failures (alongside a
+    $1{,}110{,}375$-case rank-$4$ litmus check on $K_5$, also $0$ failures). Composing with the rank-$1$
+    summand via Proposition~\ref{prop:ds-closure} closes $4{+}1$.
+\end{itemize}
+
+\subsection{Connected partition \texorpdfstring{$5$ ($K_6$)}{5 (K\_6)}: leaf reduction, orbit completeness, and search}\label{subsec:k6}
+The connected case consists of all unordered $5$-multisets
+$\{T_0, T_1, T_2, T_3, T_4\}$ of the $6^4 = 1{,}296$ spanning trees of $K_6$.
+
+\begin{lemma}[Leaf-degree reduction for $K_6$]\label{lem:deg5}
+Let $T_0, T_1, T_2, T_3, T_4$ be five spanning trees of $K_6$. If there exists
+a vertex $v \in V(K_6)$ of total degree $\sum_{i=0}^4 \deg_{T_i}(v) = 5$, then
+$(T_0, \dots, T_4)$ admits a Rota decomposition.
+\end{lemma}
+
+\begin{proof}
+Since every spanning tree has $\deg_{T_i}(v) \ge 1$, total degree~$5$ forces
+$\deg_{T_i}(v) = 1$ for every $i \in \{0,1,2,3,4\}$. Let $e_i \in T_i$ be the
+unique edge incident to~$v$, so that $T'_i = T_i \setminus \{e_i\}$ is a
+spanning tree of $K_5 = K_6 - v$. By the exhaustive $K_5$ $(m = 5, r = 4)$
+circulant result of Section~\ref{subsec:disconn5}
+(\texttt{k5\_circulant\_exact.cpp}), there exist five spanning trees
+$S'_0, \dots, S'_4$ of $K_5$ partitioning $T'_0 \sqcup \cdots \sqcup T'_4$
+such that $S'_j$ takes one edge from each $T'_i$ with $i \neq j$. Setting
+$S_j = S'_j \cup \{e_j\}$ uses all $5$ edges of each $T_i$ (putting $e_i$ into
+column~$i$) and attaches the leaf vertex~$v$ by a single pendant edge to a
+spanning tree of $K_6 - v$, yielding five spanning trees of $K_6$.
+\end{proof}
+
+\begin{lemma}[Exact $S_6 \times \Aut(T_0)$ orbit-reduction completeness]\label{lem:orbit-complete}
+Partition the $1{,}296$ spanning trees of $K_6$ into their $6$ unlabeled
+$S_6$-orbits $\mathcal{O}_0, \dots, \mathcal{O}_5$ (ordered by size), with
+canonical representatives $t_c = \min \mathcal{O}_c$. For each $c \in \{0,\dots,5\}$,
+let $U_c = \bigcup_{c' \ge c} \mathcal{O}_{c'}$ and group $U_c$ into its
+$\Aut(t_c)$-orbits, indexing $U_c$ as $L_c[0], \dots, L_c[M_c - 1]$ by
+$\Aut(t_c)$-orbit with orbit starts $a_{c,0}, \dots, a_{c, q_c - 1}$. Then
+every unordered $5$-multiset of spanning trees of $K_6$ is $S_6$-equivalent to
+at least one tuple $(t_c, L_c[i_1], L_c[i_2], L_c[i_3], L_c[i_4])$ with
+$i_1 = a_{c,o}$ for some $o$ and $i_1 \le i_2 \le i_3 \le i_4 < M_c$.
+\end{lemma}
+
+\begin{proof}
+Given any $5$-multiset $\mathcal{T}$, let $c$ be the smallest $S_6$-orbit
+index appearing in $\mathcal{T}$. Act by an element of $S_6$ mapping a member
+of $\mathcal{T} \cap \mathcal{O}_c$ to $t_c$; since $S_6$ preserves every
+orbit, the remaining four trees lie in $U_c$. Because every
+$h \in \Aut(t_c) \le S_6$ stabilizes $U_c$ and preserves every
+$\Aut(t_c)$-orbit inside $U_c$, let $o$ be the smallest $\Aut(t_c)$-orbit index
+among the remaining four trees and act by $h \in \Aut(t_c)$ to map a tree in
+that orbit to $L_c[a_{c,o}]$ while fixing $t_c$. The other three trees remain
+in $\Aut(t_c)$-orbits $\ge o$, i.e., at indices $\ge i_1 = a_{c,o}$; sorting
+their indices gives $i_1 \le i_2 \le i_3 \le i_4 < M_c$.
+\end{proof}
+
+In \texttt{k6\_graphic\_exact.cpp}, each tuple $(T_0, T_1, T_2, T_3, T_4)$
+not skipped by Lemma~\ref{lem:deg5} is tested by:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+  \item Precomputing $15$-bit lookup tables for all $3$-edge forests, all
+    $1{,}080$ $4$-edge forests, and the exact $15$-bit fundamental cut
+    \texttt{forest4\_cut}$[F]$ of edges extending each $4$-edge forest $F$ to
+    a spanning tree of $K_6$.
+  \item Building a lazy two-stage cache (up to $16$ diverse placements of
+    $(T_0, T_1, T_2, T_3)$ into five $4$-edge forests), for each of which
+    completing $T_4$ reduces to existence of a perfect matching in a $5 \times 5$
+    bipartite graph, decided branchlessly in $O(1)$ bitwise operations via the
+    $32$-bit subset dynamic program \texttt{has\_matching\_5}.
+  \item Invoking an exact full-search fallback \texttt{solve\_k6\_full} over
+    all placements of $(T_1, T_2, T_3)$ whenever all $16$ cached placements
+    fail.
+\end{enumerate}
+
+\begin{table}[ht]
+\centering
+\caption{Complete exhaustive verification breakdown for all rank-$5$ graphic
+matroids (all $7$ partitions of~$5$).}
+\label{tab:graphic5}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+\textbf{Partition / Orbit} & \textbf{Scope} & \textbf{Checked} & \textbf{$\deg{=}5$ Skip} & \textbf{Fallbacks} & \textbf{Fail} \\
+\midrule
+$K_5$ ($n = 4$ litmus) & $S_5$-red.\ $4$-multisets & $1{,}110{,}375$ & --- & --- & $0$ \\
+$4{+}1$: $K_5$ ($m{=}5, r{=}4$) & Covering ($2.30$M orbits) & $47{,}005{,}875$ & --- & --- & $0$ \\
+$3{+}2$, $3{+}1{+}1$: $K_4$ ($m{=}5, r{=}3$) & All $16^5$ ordered tuples & $1{,}048{,}576$ & --- & --- & $0$ \\
+$2{+}2{+}1$, $2{+}1^3$, $1^5$ & Lean~4 (Thm.~\ref{thm:main-structural}) & Formal & --- & --- & $0$ \\
+\midrule
+$K_6$ Orbit 0 (Star, $|\Aut|{=}120$) & $M{=}1296$, $20$ orbits & $3{,}407{,}671{,}116$ & $1{,}096{,}411{,}744$ & $9{,}402{,}194$ & $0$ \\
+$K_6$ Orbit 1 (Dbl-Star, $|\Aut|{=}8$) & $M{=}1290$, $187$ orbits & $19{,}386{,}684{,}768$ & $4{,}301{,}396{,}023$ & $27{,}730{,}821$ & $0$ \\
+$K_6$ Orbit 2 (Broom, $|\Aut|{=}6$) & $M{=}1200$, $226$ orbits & $20{,}239{,}886{,}317$ & $4{,}126{,}024{,}436$ & $34{,}383{,}050$ & $0$ \\
+$K_6$ Orbit 3 (Spider, $|\Aut|{=}2$) & $M{=}1080$, $552$ orbits & $30{,}564{,}167{,}840$ & $3{,}670{,}510{,}608$ & $27{,}066{,}918$ & $0$ \\
+$K_6$ Orbit 4 (Caterp., $|\Aut|{=}2$) & $M{=}720$, $364$ orbits & $5{,}827{,}044{,}028$ & $533{,}161{,}698$ & $5{,}990{,}285$ & $0$ \\
+$K_6$ Orbit 5 (Path $P_6$, $|\Aut|{=}2$) & $M{=}360$, $192$ orbits & $378{,}127{,}279$ & $10{,}246{,}868$ & $84{,}541$ & $0$ \\
+\midrule
+\textbf{Total $K_6$ (all $6$ orbits)} & \textbf{Covering enumeration} & \textbf{$79{,}803{,}581{,}348$} & \textbf{$13{,}737{,}751{,}377$} & \textbf{$104{,}657{,}809$} & \textbf{$0$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:graphic5} records the complete exhaustive counts across all
+$7$ partitions of~$5$. Because Lemma~\ref{lem:orbit-complete} acts first by
+$S_6$ on the chosen tree $t_c$ and then by $\Aut(t_c)$ on the remaining four
+trees, the $79{,}803{,}581{,}348$ checked $K_6$ tuples form a \emph{covering
+enumeration with repetitions} covering all $42{,}645{,}551{,}113$ distinct
+$S_6$-orbits of unordered $5$-multisets of spanning trees of $K_6$ (by a
+separate Burnside count). Likewise, the $47{,}005{,}875$ checked $K_5$
+circulant tuples form a covering enumeration covering all $2{,}297{,}266$
+distinct $S_5$-orbits of $5$-multisets of spanning trees of $K_5$. Every
+checked $K_6$ tuple, every $K_5$ circulant tuple, and every $1{,}048{,}576$
+ordered $K_4$ circulant tuple succeeds with $\mathrm{FAILED} = 0$.
+
+\subsection{Independent three-part primitive and completeness audit}\label{subsec:audit}
+To eliminate implementation risk in the bit-level primitives and symmetry
+reduction, \texttt{audit\_k6\_primitives.cpp} independently verifies:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+  \item \texttt{has\_matching\_5} against exhaustive $120$-permutation
+    brute-force matching on $400{,}000$ random $5 \times 5$ Boolean matrices
+    ($200{,}000$ uniform dense and $200{,}000$ sparse at $p = 1/4$):
+    $400{,}000 / 400{,}000$ exact match.
+  \item \texttt{forest4\_cut} across all $32{,}768$ edge bitmasks of $K_6$
+    ($1{,}296$ spanning trees, $1{,}080$ $4$-edge forests): for every $4$-edge
+    forest $F$ and every edge $e \in \{0,\dots,14\}$, bit $e$ of
+    \texttt{forest4\_cut}$[F]$ agrees $100\%$ with
+    $(e \notin F \text{ and } F \cup \{e\} \text{ is a spanning tree})$.
+  \item Orbit-reduction completeness of the exact Lemma~\ref{lem:orbit-complete}
+    enumeration loop on $K_4$: every single one of the $\binom{16+4}{5} = 15{,}504$
+    unordered $5$-multisets of spanning trees of $K_4$ is visited under $S_4$
+    with $0$ missed.
+\end{enumerate}
+
+% ============================================================================
+\section{Integral Degree-\texorpdfstring{$3$}{3} Pl\"ucker Identity at Odd \texorpdfstring{$n = 3$}{n = 3}}\label{sec:plucker}
+% ============================================================================
+
+Let $X = (v_0, \dots, v_8)$ be a generic $3 \times 9$ matrix of indeterminates
+over $\ZZ$, grouped into three triples $B_0 = (v_0, v_1, v_2)$,
+$B_1 = (v_3, v_4, v_5)$, and $B_2 = (v_6, v_7, v_8)$. Denote the $3 \times 3$
+Pl\"ucker bracket of columns $(a, b, c)$ by $[a, b, c] = \det(v_a, v_b, v_c)$,
+and write $\ZZ[\Gr(3, 9)] \subset \ZZ[x_{ij}]$ for the integral Grassmannian
+coordinate ring generated by all $\binom{9}{3} = 84$ brackets $[a, b, c]$.
+
+A \emph{rainbow triple} has one index in each of $\{0,1,2\}$, $\{3,4,5\}$, and
+$\{6,7,8\}$. There are $36$ partitions of $\{0,\dots,8\}$ into three disjoint
+rainbow triples, yielding $36$ rainbow determinant products
+$D(P) = [p_0, q_0, r_0][p_1, q_1, r_1][p_2, q_2, r_2]$ generating the
+\emph{rainbow ideal} $\Irain(\ZZ[\Gr(3, 9)])$.
+Write $T_1 = [0,1,2][3,4,5][6,7,8] = \det B_0 \det B_1 \det B_2$.
+
+\subsection{Why degrees \texorpdfstring{$d = 1$}{d = 1} and \texorpdfstring{$d = 2$}{d = 2} fail at odd \texorpdfstring{$n = 3$}{n = 3}}\label{subsec:deg12}
+Under the column-permutation group $G = S_3 \times S_3 \times S_3$ acting
+independently on $\{0,1,2\}$, $\{3,4,5\}$, and $\{6,7,8\}$, the target power
+$T_1^d$ transforms by $\chi(\pi)^d$, where $\chi(\pi) = \sgn(\pi_0)\sgn(\pi_1)\sgn(\pi_2)$.
+\begin{itemize}[leftmargin=1.6em]
+  \item At $d = 1$, $G$-antisymmetrizing the identity rainbow product
+    $D_0 = [0,3,6][1,4,7][2,5,8]$ produces
+    $\sum_{\pi \in G} \chi(\pi)\, \pi \cdot D_0 = \AT(3)\, T_1 = 0$, because
+    transposing two columns of $D_0$ reverses $\chi$ while fixing $D_0$.
+  \item At $d = 2$, $T_1^2$ is $G$-invariant ($\chi^2 = 1$). Forming all
+    $G$-symmetrized products $D(P) M(Q)$ across all $36$ rainbow partitions $P$
+    and all $9!/(6^3 \cdot 6) = 280$ partitions $Q$ of $\{0,\dots,8\}$ into
+    three triples yields $49$ nonzero $G$-invariant generators. Expanding
+    every generator and $T_1^2$ into exact polynomial coefficients on the
+    normalized slice $B_0 = I_3$ and performing exact sparse Gaussian
+    elimination modulo $1{,}000{,}003$ (\texttt{check\_deg3\_sharpness.py})
+    shows that these $49$ generators have exact polynomial rank~$9$ without
+    $T_1^2$ and rank~$10$ with $T_1^2$, proving $T_1^2$ lies outside their
+    $\FF_{1000003}$-span.
+\end{itemize}
+
+\subsection{Degree-\texorpdfstring{$3$}{3} pure-rainbow generators and B\'ezout construction}\label{subsec:deg3}
+At $d = 3$, the target $T = T_1^3 = ([0,1,2][3,4,5][6,7,8])^3$ has Pl\"ucker
+degree~$9$ and transforms by $\chi^3 = \chi$. Let $\mathcal{M}$ denote the set
+of all $1{,}152$ unordered $6$-multisets $M$ of rainbow triples in which every
+index $0, \dots, 8$ appears with exact multiplicity~$2$. For each
+$M \in \mathcal{M}$, define the $G$-antisymmetrized element of
+$\Irain(\ZZ[\Gr(3, 9)])$:
+\[
+  P_M \;=\; \sum_{\pi \in G} \chi(\pi)\, (\pi \cdot D_0)\, (\pi \cdot M),
+\]
+where $\pi \cdot M$ is the product of the six brackets in $\pi(M)$, and let
+$g_M \in \ZZ_{> 0}$ be the greatest common divisor of the raw monomial
+coefficients of $P_M$ in the polynomial ring of unordered $9$-multisets of
+brackets. Since every monomial appearing in $P_M$ is explicitly divisible by a
+rainbow product $\pi \cdot D_0$, the primitive integer combination $P_M / g_M$
+also belongs to $\Irain(\ZZ[\Gr(3, 9)])$.
+
+Under the diagonal action of $S_3$ simultaneously permuting $\{0,1,2\}$,
+$\{3,4,5\}$, and $\{6,7,8\}$, we have $P_{\mathrm{diag}(\sigma)\cdot M} = \sgn(\sigma)^3 P_M = \sgn(\sigma) P_M$,
+reducing the $1{,}152$ multisets to $186$ non-self-canceling orbit
+representatives and precisely $174$ nonzero primitive generators $P_M / g_M$.
+Further antisymmetrizing over the row-permutation group $S_3$ permuting the
+three bases $(B_0, B_1, B_2)$ defines
+$A_{\mathrm{sym}}(M) = \sum_{\rho \in S_3} \sgn(\rho)\, P_{\rho \cdot M} \in \Irain(\ZZ[\Gr(3, 9)])$.
+
+In \texttt{verify\_2T\_symbolic.py}, we explicitly specify two integral
+identities:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+  \item \emph{Identity~1 ($12$ row-antisymmetrized orbits):}
+    $36\, T = \sum_{k=1}^{12} a_k\, A_{\mathrm{sym}}(M_k)$
+    with small integer coefficients $a_k \in [-54, 56]$. Five of the twelve
+    orbits $M_k$ ($k \in \{1, 4, 7, 8, 10\}$) contain odd raw monomial
+    coefficients in $A_{\mathrm{sym}}(M_k)$, but all five carry even outer
+    weights $a_k \in \{-10, 8, 56, -54, 8\}$; consequently every raw monomial
+    coefficient of the weighted sum $\sum_{k=1}^{12} a_k\, A_{\mathrm{sym}}(M_k)$
+    is even. Halving the weighted sum as a whole yields the exact integral
+    identity $18\, T = \frac{1}{2}\sum_{k=1}^{12} a_k\, A_{\mathrm{sym}}(M_k) \in \Irain(\ZZ[\Gr(3, 9)])$.
+  \item \emph{Identity~2 ($38$ primitive $\mathrm{diag}(S_3)$-orbit generators):}
+    $10\, T = \sum_{j=1}^{38} b_j \bigl(P_{N_j} / g_{N_j}\bigr)$
+    with integer coefficients $b_j \in [-438, 393]$.
+\end{enumerate}
+Forming the B\'ezout combination $2 \cdot (\text{Identity 2}) - 1 \cdot (\text{Identity 1})$
+produces an explicit integer combination
+\[
+  L \;=\; \sum_{\mu} c_\mu \prod_{r=1}^9 [a_{\mu,r}, b_{\mu,r}, c_{\mu,r}]
+\]
+having exactly $13{,}176$ nonzero degree-$9$ Pl\"ucker monomials with integer
+coefficients $c_\mu \in \ZZ$, where every single monomial is verified to
+contain three pairwise disjoint rainbow triples (hence $L \in \Irain(\ZZ[\Gr(3, 9)])$).
+Furthermore, deduplicating the $174$ nonzero primitive generators $P_M / g_M$
+up to sign yields $93$ distinct primitive $S_3^3$-orbit sums on pairwise
+disjoint sets of Pl\"ucker monomials, and \texttt{verify\_2T\_symbolic.py}
+explicitly certifies that $L$ decomposes as an exact integer linear combination
+of $65$ of those $93$ distinct primitive orbit sums with $0$ unmatched
+monomials. Thus $L$ lies inside the exact primitive $\ZZ$-lattice
+$\Lambda = \mathrm{span}_{\ZZ}\{P_M / g_M\}$.
+
+\subsection{Exact integral Grassmann--Pl\"ucker straightening over \texorpdfstring{$\ZZ$}{Z}}\label{subsec:straightening}
+To certify $L = 2T$ in $\ZZ[\Gr(3, 9)]$ with zero randomness and zero field
+divisions, we reduce $L - 2T$ to standard Young tableaux of shape $3 \times 9$
+using two universal integral Grassmann--Pl\"ucker relations. Write each
+bracket $[a_1, a_2, a_3]$ in canonical sorted form $a_1 < a_2 < a_3$, and sort
+the columns of a degree-$9$ monomial lexicographically. Two adjacent columns
+$[a_1, a_2, a_3][b_1, b_2, b_3]$ with $(a_1, a_2, a_3) \le_{\mathrm{lex}} (b_1, b_2, b_3)$
+automatically satisfy $a_1 \le b_1$ and violate semistandardness iff either
+$a_2 > b_2$ or ($a_2 \le b_2$ and $a_3 > b_3$).
+
+\begin{lemma}[Universal integral straightening rules in {$\ZZ[\Gr(3, 9)]$}]\label{lem:plucker-rules}
+For all $a_1, a_2, a_3, b_1, b_2, b_3 \in \{0, \dots, 8\}$, the following
+identities hold identically in $\ZZ[x_{ij}]$:
+\begin{align}
+  [a_1, a_2, a_3][b_1, b_2, b_3]
+  &\;=\; [a_1, a_2, b_1][a_3, b_2, b_3] + [a_1, a_2, b_2][b_1, a_3, b_3]
+  \nonumber\\
+  &\qquad + [a_1, a_2, b_3][b_1, b_2, a_3],
+  \label{eq:sylvester4} \\
+  [a_1, a_2, a_3][b_1, b_2, b_3]
+  &\;=\; -[a_1, b_1, b_2][a_2, a_3, b_3] + [a_1, b_1, a_2][b_2, a_3, b_3]
+  \nonumber\\
+  &\qquad - [a_1, b_1, a_3][b_2, a_2, b_3] - [a_1, b_2, a_2][b_1, a_3, b_3]
+  \nonumber\\
+  &\qquad + [a_1, b_2, a_3][b_1, a_2, b_3].
+  \label{eq:garnir6}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+Identity~\eqref{eq:sylvester4} is the vanishing on $(\ZZ^3)^4$ (where
+$\bigwedge^4 (\ZZ^3)^* = 0$) of the alternating $4$-linear form
+\[
+  \Phi(w_0, w_1, w_2, w_3) \;=\; \sum_{s=0}^3 (-1)^s [a_1, a_2, w_s] \det(w_r : r \neq s),
+\]
+evaluated at $(a_3, b_1, b_2, b_3)$, after sorting
+$[a_3, b_1, b_3] = -[b_1, a_3, b_3]$ and $[a_3, b_1, b_2] = [b_1, b_2, a_3]$.
+Identity~\eqref{eq:garnir6} is the vanishing of the alternating $4$-linear
+form
+\[
+  \Psi(w_1, w_2, w_3, w_4) \;=\;
+  \sum_{\sigma \in S_4 / (S_2 \times S_2)} \sgn(\sigma)\, [a_1, w_{\sigma(1)}, w_{\sigma(2)}][w_{\sigma(3)}, w_{\sigma(4)}, b_3]
+\]
+on $(\ZZ^3)^4$ (direct transposition check confirms $\Psi$ vanishes whenever
+two adjacent arguments coincide) evaluated at $(b_1, b_2, a_2, a_3)$.
+\end{proof}
+
+When $a_2 > b_2$ (forcing $a_1 \le b_1 < b_2 < a_2 < a_3$), every nonvanishing
+term on the right-hand side of~\eqref{eq:garnir6} replaces $(a_1, a_2, a_3)$
+by a lexicographically strictly smaller first column starting with
+$(a_1, b_1, \cdot)$ or $(a_1, b_2, \cdot)$. When $a_2 \le b_2$ and $a_3 > b_3$,
+every nonvanishing term on the right-hand side of~\eqref{eq:sylvester4}
+replaces $(a_1, a_2, a_3)$ by a lexicographically strictly smaller column
+$(a_1, a_2, b_s)$ with $b_s \le b_3 < a_3$. Thus every application strictly
+decreases the lexicographically sorted tuple of $9$ columns, guaranteeing
+termination over~$\ZZ$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:main-plucker}]
+\emph{(a)} Running \texttt{verify\_2T\_symbolic.py} constructs $L$ with
+$13{,}176$ nonzero pure-rainbow Pl\"ucker monomials (all verified to lie in
+$\Irain(\ZZ[\Gr(3, 9)])$), certifies that $L$ lies in the primitive
+$174$-generator lattice $\Lambda = \mathrm{span}_{\ZZ}\{P_M / g_M\}$ (as an
+exact integer combination of $65$ of the $93$ distinct-up-to-sign primitive
+$S_3^3$-orbit sums, $0$ unmatched monomials), and applies
+Lemma~\ref{lem:plucker-rules} in reverse lexicographic order to $L - 2T$.
+After $856{,}632$ integral straightening steps ($7.7$\,s on a single CPU core),
+the standard-tableau remainder is identically~$0$. Since every straightening
+step subtracts an integral multiple of an identity in
+$\ker(\ZZ[\text{brackets}] \to \ZZ[x_{ij}])$, $L = 2T$ holds identically in
+$\ZZ[x_{ij}]$, proving~\eqref{eq:2T-identity} and $2T \in \Lambda$.
+
+\emph{(b)} For any field $\FF$ with $\mathrm{char}(\FF) \neq 2$ and any three
+bases $B_0, B_1, B_2$ of $\FF^3$, evaluating the identity $L = 2T$ via the
+canonical ring homomorphism $\ZZ[x_{ij}] \to \FF$ yields
+$L(B_0, B_1, B_2) = 2 (\det B_0 \det B_1 \det B_2)^3 \neq 0$ in $\FF$.
+Hence at least one summand of $L$ is nonzero in $\FF$, so its rainbow factor
+$D(P)$ is nonzero, furnishing three disjoint rainbow bases of $\FF^3$.
+
+\emph{(c)} Because every generator $P_M / g_M$ and the target $T$ are
+$\mathrm{SL}_3$-invariant of uniform homogeneous weight~$9$ in
+$(v_0, \dots, v_8)$ (and similarly at degree~$2$ with weight~$6$), any linear
+relation among them holds identically in $k[x_{ij}]$ over a field $k$ if and
+only if it holds identically on the Zariski-dense open set
+$\{\det B_0 \neq 0\}$. By the determinant-equivariance identity
+$F(B_0, B_1, B_2) = (\det B_0)^{3d} F(I_3, B_0^{-1} B_1, B_0^{-1} B_2)$ for
+all $B_0 \in \mathrm{GL}_3(\bar{k})$, vanishing on $\{\det B_0 \neq 0\}$ is
+equivalent to vanishing on the normalized slice $B_0 = I_3$, i.e., as an
+identity of polynomials in the $18$ entries of $(B_1, B_2)$ over~$k$.
+In \texttt{check\_deg3\_sharpness.py}, we expand all $49$ degree-$2$
+generators and all $174$ primitive degree-$3$ generators $P_M / g_M$ (along
+with $T_1^2$ and $T = T_1^3$) into exact sparse polynomials in the $18$
+indeterminates of $(B_1, B_2)$ on the normalized slice $B_0 = I_3$ (zero random
+point evaluations) and compute exact sparse Gaussian elimination over
+$\FF_{1000003}$, $\FF_2$, and $\FF_3$:
+\begin{itemize}[leftmargin=1.6em]
+  \item \emph{Degree~$2$ modulo $1{,}000{,}003$:} exact polynomial rank~$9$
+    without $T_1^2$ and rank~$10$ with $T_1^2$, certifying $T_1^2$ is not in
+    the $49$-generator span over $\FF_{1000003}$.
+  \item \emph{Degree~$3$ modulo~$2$:} exact polynomial rank~$29$ without $T$
+    and rank~$30$ with $T$. Writing $R = \ZZ[\Gr(3, 9)]$, the computed
+    $\FF_2$-span is precisely $\mathrm{im}(\Lambda \to R/2R) \subseteq R/2R \cong \FF_2[\Gr(3, 9)]$,
+    so the rank jump certifies $T \notin \mathrm{im}(\Lambda \to R/2R)$ (note
+    that $2T$ maps to $0$ in $R/2R$, whereas $T$ itself would map to
+    $\mathrm{im}(\Lambda \to R/2R)$ if $T$ lay in $\Lambda$). Hence
+    $T \notin \Lambda$; combined with $2T = L \in \Lambda$ from
+    part~\textup{(a)}, the integer factor~$2$ in~\eqref{eq:2T-identity} is
+    sharp within the specified $174$-generator primitive lattice~$\Lambda$.
+  \item \emph{Degree~$3$ modulo~$3$:} exact polynomial rank~$40$ both without
+    and with $T$, certifying that $T$ lies in the span of $\{P_M / g_M\}$ over
+    $\FF_3$ in $\FF_3[\Gr(3, 9)]$, matching our integral B\'ezout identity
+    $2T \in \Lambda$ inside $\Irain(\ZZ[\Gr(3, 9)])$ (whose factor~$2$ is
+    invertible in every odd characteristic).
+\end{itemize}
+\end{proof}
+
+% ============================================================================
+\section{Formal Verification, Reproducibility, and Open Directions}\label{sec:verification}
+% ============================================================================
+
+\subsection{Standalone Lean~4 verification}\label{subsec:lean}
+The complete formal proof of Theorem~\ref{thm:main-structural} and
+Corollary~\ref{cor:sparse-paving} comprises $15{,}775$ lines of standalone
+Lean~4 code (including shared combinatorics headers so each file compiles
+independently) requiring only core \texttt{Init} (zero Mathlib and zero
+external packages), organized into three self-contained files verified by
+\texttt{lean/verify\_lean.sh} (Table~\ref{tab:lean-audit}). Using standard core
+\texttt{eq\_of\_beq} lemmas, all three files are compatible with both
+Lean~4.35.0 and Lean~4.34.1 without modification. Every file passes
+\texttt{lean -j 2} with exit code~$0$, zero warnings, zero occurrences of
+\texttt{sorry}, \texttt{admit}, \texttt{native\_decide}, or custom
+\texttt{axiom} declarations, and all $19$ selected audited theorems printed by
+\texttt{\#print axioms}---indeed, all $480$ top-level theorem declarations
+across the three files ($118 + 160 + 202$)---depend strictly on the standard
+core axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\begin{table}[ht]
+\centering
+\caption{Standalone Lean~4 formalization inventory ($15{,}775$ lines, $480$
+top-level theorems, $19$ selected audited theorems printed by
+\texttt{\#print axioms}, $0$ warnings, standard core axioms only).}
+\label{tab:lean-audit}
+\small
+\begin{tabular}{@{}lrr>{\raggedright\arraybackslash}p{7.8cm}@{}}
+\toprule
+\textbf{File} & \textbf{Lines} & \textbf{Time} & \textbf{Selected Audited Theorems (\texttt{\#print axioms})} \\
+\midrule
+\texttt{RotaCopaving.lean} & $3{,}151$ & $4$\,s &
+\texttt{copaving\us circuit\us union\us ge},
+\texttt{rota\us multi\us copaving},
+\texttt{rota\us copaving\us all\us n},
+\texttt{rota\us multi\us copaving\us n2\us sharp} \\
+\addlinespace[4pt]
+\texttt{RotaDirectSums.lean} & $5{,}568$ & $14$\,s &
+\texttt{rota\us transversal\us circulant},
+\texttt{rota\us copaving\us circulant\us core},
+\texttt{rota\us copaving\us circulant},
+\texttt{rota\us direct\us sum\us transversal\us copaving},
+\texttt{rota\us direct\us sum\us equal\us copaving} \\
+\addlinespace[4pt]
+\texttt{RotaMultiDirectSums.lean} & $7{,}056$ & $20$\,s &
+\texttt{exists\us perm\us avoiding\us option},
+\texttt{copaving\us unique\us dep\us ext},
+\texttt{rota\us copaving\us circulant\us ge\us 2r},
+\texttt{rota\us copaving\us circulant\us all\us m},
+\texttt{rota\us rank1\us circulant},
+\texttt{rota\us rank2\us circulant},
+\texttt{hasCirculantDecomp\us directSumRect},
+\texttt{rota\us direct\us sum\us unequal\us copaving},
+\texttt{CircSummand.hasCirculantDecomp},
+\texttt{rota\us direct\us sum\us multi} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Reproducibility of C++20 and symbolic certificates}\label{subsec:repro}
+All verification sources are provided in \texttt{verifier/} with a complete
+SHA-256 manifest (\texttt{verifier/SHA256SUMS.txt}):
+\begin{itemize}[leftmargin=1.6em]
+  \item Running \texttt{./verifier/run\us fast\us audits.sh} builds and runs
+    the fast C++20 verifiers (\texttt{audit\us k6\us primitives.cpp} and
+    \texttt{k4\us circulant\us exact.cpp}) together with both symbolic Python
+    scripts (\texttt{verify\us 2T\us symbolic.py} and
+    \texttt{check\us deg3\us sharpness.py}) in under $25$\,s, and
+    compile-checks both large verifiers under \texttt{-Wall -Wextra -Werror}
+    without \texttt{-fopenmp}.
+  \item Building \texttt{k5\us circulant\us exact.cpp} and
+    \texttt{k6\us graphic\us exact.cpp} with flags
+    \texttt{-O3 -std=c++20 -fopenmp} reproduces the complete
+    $47{,}005{,}875$-case $K_5$ circulant proof ($1.36$\,s on $12$ cores) and
+    the complete $79{,}803{,}581{,}348$-case $K_6$ proof ($315.6$\,s on $12$
+    cores; $122.8$\,s on $32$ cores).
+\end{itemize}
+
+\subsection{Open directions}\label{subsec:open}
+Three natural extensions emerge directly from the methods developed here:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+  \item \emph{Non-sparse paving circulants ($m \ge r + 2$) and split matroids:}
+    Every sparse paving matroid is already covered by
+    Theorem~\ref{thm:main-structural}(d). For general (non-sparse) paving
+    matroids with hyperplanes of size $\ge r + 1$, naive single-swap local
+    descent can encounter stuck local minima once $m \ge r + 2$, and for
+    elementary split matroids uniform first-moment averages exceed~$1$ at
+    $r \ge 4$. Establishing \texttt{HasCirculantDecomp} for arbitrary paving
+    matroids (e.g., via multi-step augmenting paths) would immediately drop
+    arbitrary paving summands into \texttt{CircSummand} via
+    Proposition~\ref{prop:ds-closure}.
+  \item \emph{All regular matroids at rank $n = 5$:}
+    With all rank-$5$ graphic matroids now resolved by
+    Theorem~\ref{thm:main-graphic5}, combining cographic rank-$5$ matroids
+    with $1$-, $2$-, and $3$-sum reductions and $R_{10}$ via Seymour's
+    decomposition theorem is a concrete target for proving Rota's Basis
+    Conjecture for all regular matroids of rank~$5$.
+  \item \emph{Higher odd ranks in $\ZZ[\Gr(n, n^2)]$:}
+    Theorem~\ref{thm:main-plucker} shows that the Alon--Tarsi parity wall
+    $\AT(n) = 0$ (odd $n > 1$) is purely a degree-$1$ artifact at $n = 3$,
+    resolved by a single integral degree-$3$ identity. Constructing structured
+    Young-symmetrizer identities at odd $n = 5$ (degree $d \ge 3$) would
+    open an algebraic pathway to odd-rank vector spaces over $\QQ$ and $\CC$.
+\end{enumerate}
+
+\FloatBarrier
+
+\bibliographystyle{amsplain}
+\bibliography{paper}
+
+\end{document}

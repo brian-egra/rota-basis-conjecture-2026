@@ -1,0 +1,91 @@
+\providecommand{\bysame}{\leavevmode\hbox to3em{\hrulefill}\thinspace}
+\providecommand{\MR}{\relax\ifhmode\unskip\space\fi MR }
+% \MRhref is called by the amsart/book/proc definition of \MR.
+\providecommand{\MRhref}[2]{%
+  \href{http://www.ams.org/mathscinet-getitem?mr=#1}{#2}
+}
+\providecommand{\href}[2]{#2}
+\begin{thebibliography}{10}
+
+\bibitem{AharoniLoebl2015}
+Ron Aharoni and Martin Loebl, \emph{The odd case of {R}ota's bases conjecture},
+  Adv. Math. \textbf{282} (2015), 427--442.
+
+\bibitem{AlonTarsi1992}
+Noga Alon and Michael Tarsi, \emph{Colorings and orientations of graphs},
+  Combinatorica \textbf{12} (1992), no.~2, 125--134.
+
+\bibitem{BucicKwanPokrovskiySudakov2020}
+Matija Buci{\'c}, Matthew Kwan, Alexey Pokrovskiy, and Benny Sudakov,
+  \emph{Halfway to {R}ota's basis conjecture}, Int. Math. Res. Not. IMRN
+  \textbf{2020} (2020), no.~21, 8007--8026.
+
+\bibitem{Chan1995}
+Wendy Chan, \emph{An exchange property of matroid}, Discrete Math. \textbf{146}
+  (1995), no.~1--3, 299--302.
+
+\bibitem{Cheung2012}
+Michael~S. Cheung, \emph{Computational proof of {R}ota's basis conjecture for
+  matroids of rank 4}, Preprint, 2012.
+
+\bibitem{Chow1995}
+Timothy~Y. Chow, \emph{On the {D}initz conjecture and related conjectures},
+  Discrete Math. \textbf{145} (1995), no.~1--3, 73--82.
+
+\bibitem{DongGeelen2019}
+Sally Dong and Jim Geelen, \emph{Improved bounds for {R}ota's basis
+  conjecture}, Combinatorica \textbf{39} (2019), no.~2, 265--272.
+
+\bibitem{Drisko1997}
+Arthur~A. Drisko, \emph{On the number of even and odd {L}atin squares of order
+  {$p+1$}}, Adv. Math. \textbf{128} (1997), no.~1, 20--35.
+
+\bibitem{GeelenHumphries2006}
+Jim Geelen and Peter~J. Humphries, \emph{Rota's basis conjecture for paving
+  matroids}, SIAM J. Discrete Math. \textbf{20} (2006), no.~4, 1042--1045.
+
+\bibitem{Glynn2010}
+David~G. Glynn, \emph{The conjectures of {A}lon--{T}arsi and {R}ota in
+  dimension prime minus one}, SIAM J. Discrete Math. \textbf{24} (2010), no.~2,
+  394--399.
+
+\bibitem{HuangRota1994}
+Rosa Huang and Gian-Carlo Rota, \emph{On the relations of various conjectures
+  on {L}atin squares and straightening coefficients}, Discrete Math.
+  \textbf{128} (1994), no.~1--3, 225--236.
+
+\bibitem{KirchwegerScheucherSzeider2022}
+Markus Kirchweger, Manfred Scheucher, and Stefan Szeider, \emph{A {SAT} attack
+  on {R}ota's basis conjecture}, 25th International Conference on Theory and
+  Applications of Satisfiability Testing (SAT 2022), LIPIcs. Leibniz Int. Proc.
+  Inform., vol. 236, Schloss Dagstuhl--Leibniz-Zentrum f{\"u}r Informatik,
+  2022, pp.~4:1--4:18.
+
+\bibitem{MaezawaYazawa2022}
+Shun-ichi Maezawa and Akiko Yazawa, \emph{Special case of {R}ota's basis
+  conjecture on graphic matroids}, Electron. J. Combin. \textbf{29} (2022),
+  no.~3, Paper No. 3.63.
+
+\bibitem{MontgomerySauermann2025}
+Richard Montgomery and Lisa Sauermann, \emph{Asymptotically-tight packing and
+  covering with transversal bases in {R}ota's basis conjecture},
+  arXiv:2508.05601, 2025.
+
+\bibitem{Onn1997}
+Shmuel Onn, \emph{A colorful determinantal identity, a conjecture of {R}ota,
+  and {L}atin squares}, Amer. Math. Monthly \textbf{104} (1997), no.~2,
+  156--159.
+
+\bibitem{Oxley2011}
+James Oxley, \emph{Matroid theory}, 2nd ed., Oxford University Press, Oxford,
+  2011.
+
+\bibitem{Pokrovskiy2020}
+Alexey Pokrovskiy, \emph{Rota's basis conjecture holds asymptotically},
+  arXiv:2008.06045, 2020.
+
+\bibitem{Wild1994}
+Marcel Wild, \emph{On {R}ota's problem about {$n$} bases in a rank {$n$}
+  matroid}, Adv. Math. \textbf{108} (1994), no.~2, 336--345.
+
+\end{thebibliography}
